@@ -24,7 +24,7 @@ fun Splashscreen(
         modifier = Modifier.fillMaxSize()
     ) {
         Image(
-            painter = painterResource(R.drawable.splashscreen),
+            painter = painterResource(R.drawable.splashscreen_MYMOL),
             contentDescription = "Splashscreen",
             modifier = Modifier.fillMaxSize()
         )
