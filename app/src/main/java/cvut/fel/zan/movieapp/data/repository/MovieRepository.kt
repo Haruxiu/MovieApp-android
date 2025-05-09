@@ -42,4 +42,17 @@ class MovieRepository(
             ApiCallResult.Error(e)
         }
     }
+
+    suspend fun fetchAndStorePopularMovies(): ApiCallResult<List<Movie>> {
+        return when (val result = movieRemoteDataSource.fetchPopularMovies()) {
+            is ApiCallResult.Success -> {
+                movieDbDataSource.insertMovies(result.data)
+                result
+            }
+            is ApiCallResult.Error -> result
+            else -> ApiCallResult.Error(Exception("Unknown error"))
+        }
+    }
+
+
 }

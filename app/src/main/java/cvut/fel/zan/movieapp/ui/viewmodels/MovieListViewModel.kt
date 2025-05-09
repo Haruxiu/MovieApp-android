@@ -20,6 +20,10 @@ class MovieListViewModel(
     private val _movies = MutableStateFlow<List<Movie>>(emptyList())
     val movies: StateFlow<List<Movie>> = _movies.asStateFlow()
 
+    private val _searchText = MutableStateFlow("")
+    val searchText: StateFlow<String> = _searchText.asStateFlow()
+
+
     init {
         viewModelScope.launch {
             movieRepository.getAllMovies()
@@ -36,10 +40,13 @@ class MovieListViewModel(
     val errorMessage: StateFlow<String?> = _errorMessage
 
     init {
-        loadMovies()
+        //loadLocalMovies()
+
+        observeLocalMovies()
+        loadMoviesFromApi()
     }
 
-    private fun loadMovies() {
+    private fun loadLocalMovies() {
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
@@ -59,8 +66,52 @@ class MovieListViewModel(
         }
     }
 
+    private fun observeLocalMovies() {
+        viewModelScope.launch {
+            movieRepository.getAllMovies()
+                .collect { movieList ->
+                    _movies.value = movieList
+                }
+        }
+    }
+
+    private fun loadMoviesFromApi() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorMessage.value = null
+
+            when (val result = movieRepository.fetchAndStorePopularMovies()) {
+                is ApiCallResult.Success -> {
+                    // Movies are already inserted into the DB; no need to set _movies here.
+                }
+                is ApiCallResult.Error -> {
+                    _errorMessage.value = result.exception.message ?: "Neznámá chyba"
+                }
+                ApiCallResult.Loading -> {
+                    _isLoading.value = true
+                }
+            }
+
+            _isLoading.value = false
+        }
+    }
+
+
     fun refresh() {
-        loadMovies()
+        //loadLoaclMovies()
+        loadMoviesFromApi()
+    }
+
+    // Filter movies based on the search text
+    fun getFilteredMovies(): List<Movie> {
+        val searchQuery = _searchText.value.lowercase()
+        return _movies.value.filter {
+            it.title.lowercase().contains(searchQuery) || it.genre.lowercase().contains(searchQuery)
+        }
+    }
+
+    fun updateSearchText(query: String) {
+        _searchText.value = query
     }
 
     fun insertMovie(movie: Movie) {

@@ -9,17 +9,20 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import cvut.fel.zan.movieapp.data.local.Movie
 import cvut.fel.zan.movieapp.ui.components.FullScreenDialogTopBar
 import cvut.fel.zan.movieapp.ui.viewmodels.MovieEditorEvent
 import cvut.fel.zan.movieapp.ui.viewmodels.MovieEditorViewModel
+import org.koin.androidx.compose.getViewModel
+
 
 @Composable
 fun MovieEditorScreen(
     onSave: () -> Unit,
     onCancel: () -> Unit,
-    viewModel: MovieEditorViewModel = viewModel()
+    initialMovie: Movie? = null
 ) {
+    val viewModel: MovieEditorViewModel = getViewModel()
     val state = viewModel.movie.collectAsState().value
 
     Scaffold(
@@ -41,6 +44,8 @@ fun MovieEditorScreen(
         )
     }
 }
+
+
 
 @Composable
 fun MovieEditorContent(

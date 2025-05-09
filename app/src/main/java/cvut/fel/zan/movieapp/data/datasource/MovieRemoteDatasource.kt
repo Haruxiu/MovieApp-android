@@ -1,36 +1,50 @@
 package cvut.fel.zan.movieapp.data.datasource
 
+import cvut.fel.zan.movieapp.BuildConfig
 import cvut.fel.zan.movieapp.data.local.Movie
-import cvut.fel.zan.movieapp.data.remote.GeoJsonMovieFeature
-import cvut.fel.zan.movieapp.data.remote.MoviesWebApi
+import cvut.fel.zan.movieapp.data.remote.TMDbApi
+import cvut.fel.zan.movieapp.data.remote.dto.MovieDto
 import cvut.fel.zan.movieapp.data.repository.ApiCallResult
 import java.io.IOException
 
 class MovieRemoteDatasource(
-    private val moviesWebApi: MoviesWebApi
+    private val tmdbApi: TMDbApi
 ) {
-    suspend fun fetchMoviesFromWeb(): ApiCallResult<List<Movie>> {
-        val response = moviesWebApi.getMovies()
-        return if (response.isSuccessful) {
-            response.body()?.let { collection ->
-                val movies = collection.features.map { it.toMovieEntity() }
+    suspend fun fetchPopularMovies(): ApiCallResult<List<Movie>> {
+        return try {
+            val response = tmdbApi.getPopularMovies(apiKey = BuildConfig.TMDB_API_KEY)
+            if (response.isSuccessful) {
+                val movieDtos = response.body()?.results ?: emptyList()
+                val movies = movieDtos.map { it.toMovie() }
                 ApiCallResult.Success(movies)
-            } ?: ApiCallResult.Error(IOException("Movie collection is null"))
-        } else {
-            ApiCallResult.Error(IOException("Failed to fetch movies"))
+            } else {
+                ApiCallResult.Error(IOException("Chyba při načítání filmů: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            ApiCallResult.Error(e)
         }
     }
 }
 
-private fun GeoJsonMovieFeature.toMovieEntity(): Movie {
-    val props = properties
+fun MovieDto.toMovie(): Movie {
+    val directorName = credits?.crew?.firstOrNull { it.job == "Director" }?.name ?: "Neznámý"
+
+    val releaseYear = release_date.takeIf { it.isNotEmpty() }?.take(4)?.toIntOrNull() ?: 0
+
+    val genreNames = genres?.takeIf { it.isNotEmpty() }?.joinToString(", ") { it.name } ?: "Neznámý"
+
+    val posterUrl = poster_path?.let { "https://image.tmdb.org/t/p/w500$it" } ?: ""
+
     return Movie(
-        id = props.id,
-        title = props.title,
-        director = props.director,
-        releaseYear = props.releaseYear,
-        genre = props.genre,
-        rating = props.rating,
-        posterUrl = props.posterUrl
+        id = id.toLong(),
+        title = title,
+        director = directorName,
+        releaseYear = releaseYear,
+        genre = genreNames,
+        rating = vote_average,
+        posterUrl = posterUrl
     )
 }
+
+
+

@@ -35,77 +35,35 @@ fun MovieListScreen(
     onItemClick: (Long) -> Unit,
     viewModel: MovieListViewModel = getViewModel()
 ) {
+    // Observing the movies, loading state, and error message
     val movieList by viewModel.movies.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
+    val searchText by viewModel.searchText.collectAsState()
 
+    // Snackbar state
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // Selection mode and selected movie ids
     var isSelectionMode by remember { mutableStateOf(false) }
     val selectedMovieIds = remember { mutableStateListOf<Long>() }
 
+    // Dialogs
     var showAddDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var showDeleteAllConfirmation by remember { mutableStateOf(false) }
 
-    if (showAddDialog) {
-        AddMovieDialog(
-            onDismissRequest = { showAddDialog = false },
-            onMovieAdded = { movie ->
-                viewModel.insertMovie(movie)
-                showAddDialog = false
-            }
-        )
-    }
+    // Search bar to filter the movie list
+    TextField(
+        value = searchText,
+        onValueChange = { viewModel.updateSearchText(it) },
+        label = { Text("Search movies") },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    )
 
-    if (showDeleteConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirmation = false },
-            title = { Text("Confirm Deletion") },
-            text = { Text("Are you sure you want to delete the selected movies?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    selectedMovieIds.forEach { id ->
-                        viewModel.deleteMovieById(id)
-                    }
-                    selectedMovieIds.clear()
-                    isSelectionMode = false
-                    showDeleteConfirmation = false
-                }) {
-                    Text("Delete")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirmation = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-
-    if (showDeleteAllConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showDeleteAllConfirmation = false },
-            title = { Text("Confirm Delete All") },
-            text = { Text("This will delete all movies. Are you sure?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteAllMovies()
-                    selectedMovieIds.clear()
-                    isSelectionMode = false
-                    showDeleteAllConfirmation = false
-                }) {
-                    Text("Delete All")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteAllConfirmation = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-
+    // Scaffold structure
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
@@ -152,6 +110,7 @@ fun MovieListScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            val filteredMovies = viewModel.getFilteredMovies() // Get filtered movies based on search
 
             when {
                 isLoading -> {
@@ -169,7 +128,7 @@ fun MovieListScreen(
 
                 else -> {
                     MovieListContent(
-                        movieList = movieList,
+                        movieList = filteredMovies, // Use filtered list here
                         selectedMovieIds = selectedMovieIds.toSet(),
                         isSelectionMode = isSelectionMode,
                         onMovieCheckedChange = { movieId, isChecked ->
@@ -197,6 +156,7 @@ fun MovieListScreen(
         }
     }
 }
+
 
 @Composable
 fun MovieListContent(

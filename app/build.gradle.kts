@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -19,6 +22,16 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+
+        val apiKeyProperties = Properties()
+        val apiKeyFile = rootProject.file("api_key.properties")
+        if (apiKeyFile.exists()) {
+            apiKeyProperties.load(FileInputStream(apiKeyFile))
+        }
+        buildConfigField("String", "TMDB_API_KEY", "\"${apiKeyProperties.getProperty("TMDB_API_KEY")}\"")
+
+
     }
 
     buildTypes {
@@ -39,10 +52,12 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
 dependencies {
+
 
     implementation(libs.retrofit.v290)
     implementation(libs.converter.gson)
@@ -67,10 +82,10 @@ dependencies {
     testImplementation(libs.junit)
     implementation (libs.squareup.retrofit)
     implementation(libs.retrofit2.kotlinx.serialization.converter)
-    androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+
 }
