@@ -11,13 +11,11 @@ import kotlinx.coroutines.flow.update
 data class UserProfileUiState(
     val name: String = "",
     val surname: String = "",
-    val preferredGenres: List<String> = emptyList()
 )
 
 sealed class UserProfileEditorEvent {
     data class NameChanged(val newName: String) : UserProfileEditorEvent()
     data class SurnameChanged(val newSurname: String) : UserProfileEditorEvent()
-    data class PreferredGenresChanged(val newPreferredGenres: List<String>) :UserProfileEditorEvent()
 }
 
 class UserProfileEditorViewModel(
@@ -29,7 +27,6 @@ class UserProfileEditorViewModel(
         UserProfileUiState(
             route.name,
             route.surname,
-            route.preferredGenres
         )
     )
 
@@ -48,13 +45,6 @@ class UserProfileEditorViewModel(
                         surname = event.newSurname
                     )
                 }
-            }
-
-
-            is UserProfileEditorEvent.PreferredGenresChanged -> {
-                _userProfile.value = _userProfile.value.copy(
-                    preferredGenres = event.newPreferredGenres
-                )
             }
         }
     }

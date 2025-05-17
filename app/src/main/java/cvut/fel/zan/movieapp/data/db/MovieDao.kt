@@ -1,29 +1,29 @@
 package cvut.fel.zan.movieapp.data.db
 
 import androidx.room.*
+import androidx.room.OnConflictStrategy.Companion.REPLACE
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MovieDao {
+    @Insert(onConflict = REPLACE)
+    suspend fun insertMovieInList(myMoviesModel: MyMoviesModel)
 
-    @Query("SELECT * FROM movie ORDER BY id ASC")
-    fun getAllMovies(): Flow<List<MovieEntity>>
+    @Query("DELETE FROM my_movies_table WHERE id =:id")
+    suspend fun removeFromList(id: Int)
 
-    @Query("SELECT * FROM movie WHERE id = :id")
-    suspend fun getMovieForId(id: Long): MovieEntity
+    @Query("DELETE FROM my_movies_table")
+    suspend fun deleteList()
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertMovies(movieEntities: List<MovieEntity>)
+    @Query("SELECT EXISTS (SELECT 1 FROM my_movies_table WHERE id = :id)")
+    suspend fun findById(id: Int): Int
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertMovie(movieEntity: MovieEntity)
+    @Query("SELECT * FROM my_movies_table ORDER BY addedOn DESC")
+    fun getAllWatchListData(): Flow<List<MyMoviesModel>>
 
-    @Update
-    suspend fun updateMovie(movieEntity: MovieEntity)
+    @Query("UPDATE my_movies_table SET myRating = :rating WHERE id = :id")
+    suspend fun updateMyRating(id: Int, rating: Double?)
 
-    @Query("DELETE FROM movie WHERE id = :id")
-    suspend fun deleteMovieById(id: Long)
 
-    @Query("DELETE FROM movie")
-    suspend fun deleteAllMovies()
 }
+

@@ -1,11 +1,21 @@
 package cvut.fel.zan.movieapp.data.local
 
+import android.os.Parcelable
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
+
+
+@Parcelize
+@Serializable
 data class Movie(
-    val id: Long = 0,
-    val title: String = "",
-    val director: String = "",
-    val releaseYear: Int = 0,
-    val genre: String = "",
-    val rating: Float = 0.0f,
-    val posterUrl: String = ""
-)
+    @PrimaryKey(autoGenerate = true)
+    val id: Int = 0,
+    val imagePath: String?,
+    val title: String,
+    val releaseDate: String,
+    val rating: Double,
+    val addedOn: String,
+    val myRating: Double? = null
+) : Parcelable

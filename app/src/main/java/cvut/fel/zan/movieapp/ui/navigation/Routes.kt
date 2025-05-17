@@ -12,7 +12,7 @@ sealed class Routes(val route: String) {
     data object MovieList : Routes("MovieList")
 
     @Serializable
-    data class MovieEditor(val movieId: Long) : Routes("MovieList/$movieId")
+    data object MovieDetails : Routes("MovieDetails")
 
     @Serializable
     data object UserProfile : Routes("UserProfile")
@@ -21,9 +21,19 @@ sealed class Routes(val route: String) {
     data class UserProfileEditor(
         val name: String,
         val surname: String,
-        val preferredGenres: List<String>
     ): Routes("UserProfileEditor")
 
     @Serializable
-    data object RandomMovie : Routes("RandomMovie")
+    data object WatchedMovies : Routes("WatchedMovies")
+
+    @Serializable
+    data object MovieSeeAll: Routes("SeeAll")
+
+    @Serializable
+    data object MovieGenreWise: Routes("GenreWise")
+
+    @Serializable
+    data object MovieSearch: Routes("Search")
+
+
 }

@@ -1,141 +1,137 @@
 package cvut.fel.zan.movieapp.ui.viewmodels
 
+import android.Manifest
+import android.content.Context
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresPermission
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
-import cvut.fel.zan.movieapp.data.local.Movie
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import cvut.fel.zan.movieapp.data.repository.ApiCallResult
-import cvut.fel.zan.movieapp.data.repository.MovieRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.asStateFlow
-import cvut.fel.zan.movieapp.data.local.mockMovies
+import cvut.fel.zan.movieapp.data.remote.response.GenreResponse
+import cvut.fel.zan.movieapp.data.remote.response.MovieResponse
+import cvut.fel.zan.movieapp.data.repository.MovieRepository
+import cvut.fel.zan.movieapp.models.Movies
+import cvut.fel.zan.movieapp.utils.NetworkUtils
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 
 class MovieListViewModel(
     private val movieRepository: MovieRepository
 ) : ViewModel() {
 
-    private val _movies = MutableStateFlow<List<Movie>>(emptyList())
-    val movies: StateFlow<List<Movie>> = _movies.asStateFlow()
+    private val _response2: MutableStateFlow<ApiCallResult<MovieResponse?>> = MutableStateFlow(ApiCallResult.Loading)
+    val discoveryMovieResponses: StateFlow<ApiCallResult<MovieResponse?>> = _response2
 
-    private val _searchText = MutableStateFlow("")
-    val searchText: StateFlow<String> = _searchText.asStateFlow()
+    private val _response3: MutableStateFlow<ApiCallResult<MovieResponse?>> = MutableStateFlow(ApiCallResult.Loading)
+    val trendingMovieResponses: StateFlow<ApiCallResult<MovieResponse?>> = _response3
 
+    private val _response4: MutableStateFlow<ApiCallResult<MovieResponse?>> = MutableStateFlow(ApiCallResult.Loading)
+    val nowPlayingMoviesResponses: StateFlow<ApiCallResult<MovieResponse?>> = _response4
 
-    init {
-        viewModelScope.launch {
-            movieRepository.getAllMovies()
-                .collect { movieList ->
-                    _movies.value = movieList
-                }
-        }
-    }
+    private val _response5: MutableStateFlow<ApiCallResult<MovieResponse?>> = MutableStateFlow(ApiCallResult.Loading)
+    val upcomingMoviesResponses: StateFlow<ApiCallResult<MovieResponse?>> = _response5
 
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading
+    private val _response6: MutableStateFlow<ApiCallResult<GenreResponse?>> = MutableStateFlow(ApiCallResult.Loading)
+    val genresMoviesResponses: StateFlow<ApiCallResult<GenreResponse?>> = _response6
 
-    private val _errorMessage = MutableStateFlow<String?>(null)
-    val errorMessage: StateFlow<String?> = _errorMessage
+    var genresWiseMovieListState: Flow<PagingData<Movies>>? = null
+
+    private val networkUtils = NetworkUtils()
+    val networkType = networkUtils.networkType
 
     init {
-        //loadLocalMovies()
-
-        observeLocalMovies()
-        loadMoviesFromApi()
+        fetchDiscoverMovies()
+        fetchTrendingMovies()
+        fetchNowPlayingMovies()
+        fetchUpcomingMovies()
+        fetchGenreResponse()
     }
 
-    private fun loadLocalMovies() {
-        viewModelScope.launch {
-            _isLoading.value = true
-            _errorMessage.value = null
-            when (val result = movieRepository.fetchMovies()) {
-                is ApiCallResult.Success -> {
-                    _movies.value = result.data
-                }
-                is ApiCallResult.Error -> {
-                    _errorMessage.value = result.exception.message ?: "Neznámá chyba"
-                }
+    @RequiresPermission(Manifest.permission.ACCESS_NETWORK_STATE)
+    @RequiresApi(Build.VERSION_CODES.S)
+    fun registerNetwork(context: Context) {
+        networkUtils.registerNetworkCallback(context)
+    }
 
-                ApiCallResult.Loading -> {
-                    _isLoading.value = true
-                }
+
+
+    val nowPlayingAllListState = movieRepository.getAllMoviesPagination("nowPlayingAllListScreen").flow.cachedIn(viewModelScope)
+    val popularAllListState = movieRepository.getAllMoviesPagination("popularAllListScreen").flow.cachedIn(viewModelScope)
+    val discoverListState = movieRepository.getAllMoviesPagination("discoverListScreen").flow.cachedIn(viewModelScope)
+    val upcomingListState = movieRepository.getAllMoviesPagination("upcomingListScreen").flow.cachedIn(viewModelScope)
+
+
+    fun setGenreData(genreSelected: Int) {
+        genresWiseMovieListState=  movieRepository.getGenresWiseMovieRepo(genreSelected).flow.cachedIn(viewModelScope)
+    }
+
+
+    fun fetchDiscoverMovies() {
+        viewModelScope.launch {
+            try {
+                val response = movieRepository.getDiscoverMoviesRepo().first()
+                _response2.emit(ApiCallResult.Success(response))
+            } catch (e: Exception) {
+                val errorMessage = "An error occurred. Please try again."
+                _response2.emit(ApiCallResult.Error(errorMessage))
             }
-            _isLoading.value = false
         }
     }
-
-    private fun observeLocalMovies() {
+    fun fetchTrendingMovies() {
         viewModelScope.launch {
-            movieRepository.getAllMovies()
-                .collect { movieList ->
-                    _movies.value = movieList
-                }
-        }
-    }
-
-    private fun loadMoviesFromApi() {
-        viewModelScope.launch {
-            _isLoading.value = true
-            _errorMessage.value = null
-
-            when (val result = movieRepository.fetchAndStorePopularMovies()) {
-                is ApiCallResult.Success -> {
-                    // Movies are already inserted into the DB; no need to set _movies here.
-                }
-                is ApiCallResult.Error -> {
-                    _errorMessage.value = result.exception.message ?: "Neznámá chyba"
-                }
-                ApiCallResult.Loading -> {
-                    _isLoading.value = true
-                }
+            try {
+                val response = movieRepository.getTrendingMoviesRepo().first()
+                _response3.emit(ApiCallResult.Success(response))
+            } catch (e: Exception) {
+                val errorMessage = "An error occurred. Please try again."
+                _response3.emit(ApiCallResult.Error(errorMessage))
             }
-
-            _isLoading.value = false
         }
     }
 
 
-    fun refresh() {
-        //loadLoaclMovies()
-        loadMoviesFromApi()
-    }
-
-    // Filter movies based on the search text
-    fun getFilteredMovies(): List<Movie> {
-        val searchQuery = _searchText.value.lowercase()
-        return _movies.value.filter {
-            it.title.lowercase().contains(searchQuery) || it.genre.lowercase().contains(searchQuery)
-        }
-    }
-
-    fun updateSearchText(query: String) {
-        _searchText.value = query
-    }
-
-    fun insertMovie(movie: Movie) {
+    fun fetchNowPlayingMovies() {
         viewModelScope.launch {
-            movieRepository.insertMovie(movie)
+            try {
+                val response = movieRepository.getNowPlayingMoviesRepo().first()
+                _response4.emit(ApiCallResult.Success(response))
+            } catch (e: Exception) {
+                val errorMessage = "An error occurred. Please try again."
+                _response4.emit(ApiCallResult.Error(errorMessage))
+            }
         }
     }
 
-
-    fun downloadMockMovies() {
+    fun fetchUpcomingMovies() {
         viewModelScope.launch {
-            movieRepository.insertMovies(mockMovies)
+            try {
+                val response = movieRepository.getUpcomingMoviesRepo().first()
+                _response5.emit(ApiCallResult.Success(response))
+            } catch (e: Exception) {
+                val errorMessage = "An error occurred. Please try again."
+                _response5.emit(ApiCallResult.Error(errorMessage))
+            }
         }
     }
 
-    fun deleteMovieById(id: Long) {
+    fun fetchGenreResponse() {
         viewModelScope.launch {
-            movieRepository.deleteMovieById(id)
+            try {
+                val response = movieRepository.getMovieGenresRepo().first()
+                _response6.emit(ApiCallResult.Success(response))
+            } catch (e: Exception) {
+                val errorMessage = "An error occurred. Please try again."
+                _response6.emit(ApiCallResult.Error(errorMessage))
+            }
         }
     }
 
-    fun deleteAllMovies() {
-        viewModelScope.launch {
-            movieRepository.deleteAllMovies()
-        }
-    }
 }

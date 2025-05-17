@@ -1,237 +1,356 @@
 package cvut.fel.zan.movieapp.ui.screens
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import android.os.Build
+import android.util.Log
+import androidx.activity.compose.BackHandler
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import cvut.fel.zan.movieapp.R
-import cvut.fel.zan.movieapp.data.local.Movie
-import cvut.fel.zan.movieapp.ui.components.AddMovieDialog
+import androidx.navigation.NavHostController
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
+import cvut.fel.zan.movieapp.data.remote.response.GenreResponse
+import cvut.fel.zan.movieapp.data.remote.response.MovieResponse
+import cvut.fel.zan.movieapp.data.repository.ApiCallResult
+import cvut.fel.zan.movieapp.models.Genre
+import cvut.fel.zan.movieapp.models.Movies
+import cvut.fel.zan.movieapp.ui.components.ErrorStrip
+import cvut.fel.zan.movieapp.ui.components.HomeGenre
+import cvut.fel.zan.movieapp.ui.components.HomeHeader
+import cvut.fel.zan.movieapp.ui.components.HomeSmallThumb
+import cvut.fel.zan.movieapp.ui.components.HomeThumbRectWithTitle
+import cvut.fel.zan.movieapp.ui.components.HomeThumbWithTitle
+import cvut.fel.zan.movieapp.ui.components.ShowExitDialog
 import cvut.fel.zan.movieapp.ui.navigation.BottomNavigationItem
+import cvut.fel.zan.movieapp.ui.navigation.Routes
 import cvut.fel.zan.movieapp.ui.viewmodels.MovieListViewModel
+import cvut.fel.zan.movieapp.utils.AutoSlidingCarousel
+import cvut.fel.zan.movieapp.utils.CenteredCircularProgressIndicator
+import cvut.fel.zan.movieapp.utils.Constants
+import cvut.fel.zan.movieapp.utils.Constants.Companion.discoverListScreen
+import cvut.fel.zan.movieapp.utils.Constants.Companion.nowPlayingAllListScreen
+import cvut.fel.zan.movieapp.utils.Constants.Companion.popularAllListScreen
+import cvut.fel.zan.movieapp.utils.Constants.Companion.upcomingListScreen
+import cvut.fel.zan.movieapp.utils.MainBottomNavigation
+import cvut.fel.zan.movieapp.utils.ShowError
+import cvut.fel.zan.movieapp.utils.SimpleLightTopAppBar
+import cvut.fel.zan.movieapp.utils.VerticalSpacer8
 import org.koin.androidx.compose.getViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@RequiresApi(Build.VERSION_CODES.S)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun MovieListScreen(
+fun MovieHomeScreen(
+    navController: NavHostController,
     mainBottomNavigationItems: List<BottomNavigationItem>,
-    currentDestination: String?,
-    onItemClick: (Long) -> Unit,
-    viewModel: MovieListViewModel = getViewModel()
+    currentRoute: String?
 ) {
-    // Observing the movies, loading state, and error message
-    val movieList by viewModel.movies.collectAsStateWithLifecycle()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val errorMessage by viewModel.errorMessage.collectAsState()
-    val searchText by viewModel.searchText.collectAsState()
+    var viewModel: MovieListViewModel = getViewModel()
+    viewModel.registerNetwork(LocalContext.current)
+    val networkResult by viewModel.networkType.collectAsState()
 
-    // Snackbar state
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    // Selection mode and selected movie ids
-    var isSelectionMode by remember { mutableStateOf(false) }
-    val selectedMovieIds = remember { mutableStateListOf<Long>() }
-
-    // Dialogs
-    var showAddDialog by remember { mutableStateOf(false) }
-    var showDeleteConfirmation by remember { mutableStateOf(false) }
-    var showDeleteAllConfirmation by remember { mutableStateOf(false) }
-
-    // Search bar to filter the movie list
-    TextField(
-        value = searchText,
-        onValueChange = { viewModel.updateSearchText(it) },
-        label = { Text("Search movies") },
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-    )
-
-    // Scaffold structure
+    Log.e("TAG_networkResult", "MovieHomeScreen: $networkResult")
     Scaffold(
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = { MainBottomNavigation(mainBottomNavigationItems, currentRoute) },
         topBar = {
-            TopAppBar(
-                title = { Text("Movies") },
-                actions = {
-                    IconButton(onClick = { viewModel.downloadMockMovies() }) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Download")
-                    }
-                    IconButton(
-                        onClick = {
-                            if (!isSelectionMode) {
-                                isSelectionMode = true
-                            } else {
-                                if (selectedMovieIds.isNotEmpty()) {
-                                    showDeleteConfirmation = true
-                                } else {
-                                    showDeleteAllConfirmation = true
-                                }
-                            }
-                        }
-                    ) {
-                        Icon(
-                            Icons.Default.Delete,
-                            contentDescription = if (isSelectionMode) "Confirm delete" else "Enter delete mode"
-                        )
-                    }
-                }
-            )
-        },
-        bottomBar = { MainBottomNavigation(mainBottomNavigationItems, currentDestination) },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddDialog = true }
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = "Add new movie")
+        SimpleLightTopAppBar(
+            "TMDB Compose",
+            { navController.navigate(Routes.MovieSearch.route) },
+            { navController.navigate(Routes.WatchedMovies.route) }
+        )
+    }) { padding: PaddingValues ->
+        if (networkResult != "No Connection") {
+            Column(modifier = Modifier.padding(padding)) {
+                HomeScreen(viewModel, navController)
             }
-        },
-        modifier = Modifier.fillMaxSize()
-    ) { padding ->
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            val filteredMovies = viewModel.getFilteredMovies() // Get filtered movies based on search
-
-            when {
-                isLoading -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                }
-
-                errorMessage != null -> {
-                    Text(
-                        text = errorMessage ?: "Unknown error",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
-
-                else -> {
-                    MovieListContent(
-                        movieList = filteredMovies, // Use filtered list here
-                        selectedMovieIds = selectedMovieIds.toSet(),
-                        isSelectionMode = isSelectionMode,
-                        onMovieCheckedChange = { movieId, isChecked ->
-                            if (isChecked) {
-                                selectedMovieIds.add(movieId)
-                            } else {
-                                selectedMovieIds.remove(movieId)
-                            }
-                        },
-                        onClick = { movieId ->
-                            if (!isSelectionMode) {
-                                onItemClick(movieId)
-                            } else {
-                                if (selectedMovieIds.contains(movieId)) {
-                                    selectedMovieIds.remove(movieId)
-                                } else {
-                                    selectedMovieIds.add(movieId)
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-        }
-    }
-}
-
-
-@Composable
-fun MovieListContent(
-    movieList: List<Movie>,
-    selectedMovieIds: Set<Long>,
-    isSelectionMode: Boolean,
-    onMovieCheckedChange: (Long, Boolean) -> Unit,
-    onClick: (Long) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    LazyColumn(modifier = modifier) {
-        items(movieList) { movie ->
-            MovieItem(
-                movie = movie,
-                isSelected = selectedMovieIds.contains(movie.id),
-                isSelectionMode = isSelectionMode,
-                onCheckedChange = { isChecked ->
-                    onMovieCheckedChange(movie.id, isChecked)
-                },
-                onClick = onClick
-            )
-        }
-    }
-}
-
-@Composable
-fun MovieItem(
-    movie: Movie,
-    isSelected: Boolean,
-    isSelectionMode: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    onClick: (Long) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable { onClick(movie.id) }
-            .padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (isSelectionMode) {
-            Checkbox(
-                checked = isSelected,
-                onCheckedChange = onCheckedChange
-            )
-        }
-
-        val imageModifier = Modifier
-            .width(80.dp)
-            .height(120.dp)
-
-        if (movie.posterUrl.isNotEmpty()) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(movie.posterUrl)
-                    .crossfade(true)
-                    .build(),
-                placeholder = painterResource(R.drawable.placeholder_poster),
-                error = painterResource(R.drawable.placeholder_poster),
-                contentDescription = movie.title,
-                modifier = imageModifier
-            )
         } else {
-            Image(
-                painter = painterResource(R.drawable.placeholder_poster),
-                contentDescription = "No poster available",
-                modifier = imageModifier
-            )
+            NoInternetScreen()
+        }
+    }
+}
+
+
+@Composable
+fun HomeScreen(viewModel: MovieListViewModel = getViewModel(),navController: NavHostController) {
+    val showExitDialog = remember { mutableStateOf(false) }
+    //Exit Dialog Code
+    if (showExitDialog.value) {
+        ShowExitDialog {
+            showExitDialog.value = false
+        }
+    }
+    BackHandler(enabled = true) {
+        if (showExitDialog.value) {
+            // Exit the app
+            android.os.Process.killProcess(android.os.Process.myPid())
+        } else {
+            showExitDialog.value = true
+        }
+    }
+
+
+    val discoveryMovieState by viewModel.discoveryMovieResponses.collectAsState()
+    val trendingMovieState by viewModel.trendingMovieResponses.collectAsState()
+    val nowPlayingMovieState by viewModel.nowPlayingMoviesResponses.collectAsState()
+    val upcomingMovieState by viewModel.upcomingMoviesResponses.collectAsState()
+    val genresMovieState by viewModel.genresMoviesResponses.collectAsState()
+    val moviesLazyPagingItems = viewModel.popularAllListState.collectAsLazyPagingItems()
+
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+
+        when (trendingMovieState) {
+            is ApiCallResult.Success -> {
+                val movies =
+                    (trendingMovieState as ApiCallResult.Success<MovieResponse?>).data?.results.orEmpty()
+                DisplayHomeSlider(movies.take(5))
+            }
+
+            is ApiCallResult.Error -> {
+                val errorMessage = (trendingMovieState as ApiCallResult.Error).message
+                ShowError(errorMessage)
+            }
+
+            is ApiCallResult.Loading -> {
+                CenteredCircularProgressIndicator()
+            }
+        }
+        VerticalSpacer8()
+
+        when (genresMovieState) {
+            is ApiCallResult.Success -> {
+
+                val genres = (genresMovieState as ApiCallResult.Success<GenreResponse?>).data?.genres
+
+                HomeHeader("Genres", {}, false)
+                VerticalSpacer8()
+
+                DisplayGenreList(genres, navController)
+            }
+
+            is ApiCallResult.Error -> {
+                val errorMessage = (genresMovieState as ApiCallResult.Error).message
+                ShowError(errorMessage)
+            }
+
+            is ApiCallResult.Loading -> {
+                CenteredCircularProgressIndicator()
+            }
+
+        }
+        VerticalSpacer8()
+
+        when (nowPlayingMovieState) {
+            is ApiCallResult.Success -> {
+
+                val movies =
+                    (nowPlayingMovieState as ApiCallResult.Success<MovieResponse?>).data?.results.orEmpty()
+                HomeHeader(
+                    "Now Playing",
+                    { navController.navigate(Routes.MovieSeeAll.route + "/${nowPlayingAllListScreen}") },
+                    true
+                )
+                /* val shuffledMediaList = movies.toMutableList()
+                 shuffledMediaList.shuffle()*/
+
+                DisplayMovieList(movies, navController)
+            }
+
+            is ApiCallResult.Error -> {
+                val errorMessage = (nowPlayingMovieState as ApiCallResult.Error).message
+                ShowError(errorMessage)
+            }
+
+            is ApiCallResult.Loading -> {
+                CenteredCircularProgressIndicator()
+            }
+
+        }
+        VerticalSpacer8()
+
+
+        HomeHeader(
+            "Popular Movies",
+            { navController.navigate(Routes.MovieSeeAll.route + "/${popularAllListScreen}") },
+            true
+        )
+        LazyRow {
+            items(moviesLazyPagingItems.itemCount) { index ->
+                HomeSmallThumb(
+                    Constants.BASE_POSTER_IMAGE_URL + moviesLazyPagingItems[index]?.posterPath
+                ) { navController.navigate(Routes.MovieList.route + "/${moviesLazyPagingItems[index]?.id}") }
+            }
+            moviesLazyPagingItems.apply {
+                when {
+                    loadState.refresh is LoadState.Loading -> {
+                        item { CenteredCircularProgressIndicator() }
+                    }
+
+                    loadState.append is LoadState.Loading -> {
+                        item { CenteredCircularProgressIndicator() }
+                    }
+
+                    loadState.refresh is LoadState.Error -> {
+                        val e = moviesLazyPagingItems.loadState.refresh as LoadState.Error
+                        item { e.error.localizedMessage?.let { ErrorStrip(message = it) } }
+                    }
+
+                    loadState.append is LoadState.Error -> {
+                        val e = moviesLazyPagingItems.loadState.append as LoadState.Error
+                        item { e.error.localizedMessage?.let { ErrorStrip(message = it) } }
+                    }
+                }
+            }
         }
 
-        Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(movie.title, style = MaterialTheme.typography.titleMedium)
-            Text(movie.genre, style = MaterialTheme.typography.bodyMedium)
-            Text("${movie.releaseYear} • ${movie.rating}⭐", style = MaterialTheme.typography.bodyMedium)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        when (discoveryMovieState) {
+            is ApiCallResult.Success -> {
+
+                val movies =
+                    (discoveryMovieState as ApiCallResult.Success<MovieResponse?>).data?.results.orEmpty()
+                HomeHeader(
+                    "Discover Movies \uD83C\uDF1F",
+                    { navController.navigate(Routes.MovieSeeAll.route + "/${discoverListScreen}") },
+                    true
+                )
+                DisplayDiscoverList(movies, navController)
+            }
+
+            is ApiCallResult.Error -> {
+                val errorMessage = (discoveryMovieState as ApiCallResult.Error).message
+                ShowError(errorMessage)
+            }
+
+            is ApiCallResult.Loading -> {
+                CenteredCircularProgressIndicator()
+            }
+
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+
+
+        when (upcomingMovieState) {
+            is ApiCallResult.Success -> {
+                val movies =
+                    (upcomingMovieState as ApiCallResult.Success<MovieResponse?>).data?.results.orEmpty()
+                HomeHeader(
+                    "Upcoming Movies",
+                    { navController.navigate(Routes.MovieSeeAll.route + "/${upcomingListScreen}") },
+                    true
+                )
+                ShowUpcomingUi(movies, navController)
+            }
+
+            is ApiCallResult.Error -> {
+                val errorMessage = (upcomingMovieState as ApiCallResult.Error).message
+                ShowError(errorMessage)
+            }
+
+            is ApiCallResult.Loading -> {
+                CenteredCircularProgressIndicator()
+            }
+
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+
+
+    }
+}
+
+@Composable
+fun DisplayHomeSlider(
+    moviesList: List<Movies>,
+) {
+    Column {
+        AutoSlidingCarousel(
+            images = moviesList, modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .padding(8.dp)
+        )
+    }
+}
+
+@Composable
+fun ShowUpcomingUi(list: List<Movies>, navController: NavHostController) {
+    LazyRow(
+        modifier = Modifier.fillMaxSize(),
+        verticalAlignment = Alignment.CenterVertically,
+        state = rememberLazyListState()
+    ) {
+        items(list.size) { index ->
+            list[index].let {
+                HomeThumbWithTitle(it) {
+                    navController.navigate(Routes.MovieDetails.route + "/${list[index].id}")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DisplayDiscoverList(movies: List<Movies>, navController: NavHostController) {
+    LazyRow {
+        items(movies.size) { index ->
+            movies[index].let {
+                HomeThumbRectWithTitle(
+                    Constants.BASE_BACKDROP_IMAGE_URL + it.backdropPath, it.title
+                ) {
+                    navController.navigate(Routes.MovieDetails.route + "/${it.id}")
+                }
+            }
+
+        }
+    }
+}
+
+@Composable
+fun DisplayMovieList(movies: List<Movies>, navController: NavHostController) {
+    LazyRow {
+        items(movies.size) { index ->
+            HomeSmallThumb(Constants.BASE_POSTER_IMAGE_URL + movies[index].posterPath) {
+                navController.navigate(Routes.MovieDetails.route + "/${movies[index].id}")
+            }
+        }
+    }
+}
+
+@Composable
+fun DisplayGenreList(genre: List<Genre>?, navController: NavHostController) {
+    LazyRow {
+        items(genre!!.size) { index ->
+            HomeGenre(genre[index].name) { navController.navigate(Routes.MovieGenreWise.route + "/${genre[index].id}" + "/${genre[index].name}") }
         }
     }
 }

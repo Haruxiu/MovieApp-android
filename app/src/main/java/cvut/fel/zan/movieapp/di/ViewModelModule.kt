@@ -1,15 +1,17 @@
 package cvut.fel.zan.movieapp.di
 
-import cvut.fel.zan.movieapp.data.local.Movie
-import org.koin.dsl.module
-import org.koin.androidx.viewmodel.dsl.viewModel
+import androidx.lifecycle.SavedStateHandle
+import cvut.fel.zan.movieapp.ui.viewmodels.MovieDetailsViewModel
 import cvut.fel.zan.movieapp.ui.viewmodels.MovieListViewModel
-import cvut.fel.zan.movieapp.data.repository.MovieRepository
-import cvut.fel.zan.movieapp.ui.viewmodels.SharedUserProfileViewModel
-import cvut.fel.zan.movieapp.ui.viewmodels.MovieEditorViewModel
+import cvut.fel.zan.movieapp.ui.viewmodels.SearchViewModel
+import cvut.fel.zan.movieapp.ui.viewmodels.UserProfileEditorViewModel
+import cvut.fel.zan.movieapp.ui.viewmodels.WatchedMoviesViewModel
+import org.koin.dsl.module
 
 val viewModelModule = module {
-    viewModel { MovieListViewModel(get<MovieRepository>()) }
-    viewModel { SharedUserProfileViewModel() }
-    viewModel { (initialMovie: Movie?) -> MovieEditorViewModel(get(), initialMovie) }
+    factory { MovieListViewModel(movieRepository = get()) }
+    factory { MovieDetailsViewModel(repository = get()) }
+    factory { SearchViewModel(searchRepository = get()) }
+    factory { WatchedMoviesViewModel(myMovieListRepository = get()) }
+    factory { (handle: SavedStateHandle) -> UserProfileEditorViewModel(savedStateHandle = handle) }
 }

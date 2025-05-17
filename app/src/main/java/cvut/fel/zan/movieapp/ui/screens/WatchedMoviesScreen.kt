@@ -1,0 +1,120 @@
+package cvut.fel.zan.movieapp.ui.screens
+
+import android.widget.Toast
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+import androidx.navigation.NavHostController
+import cvut.fel.zan.movieapp.R
+import cvut.fel.zan.movieapp.ui.components.DismissBackground
+import cvut.fel.zan.movieapp.ui.components.SearchMovieCard
+import cvut.fel.zan.movieapp.ui.navigation.BottomNavigationItem
+import cvut.fel.zan.movieapp.ui.navigation.Routes
+import cvut.fel.zan.movieapp.ui.viewmodels.WatchedMoviesViewModel
+import cvut.fel.zan.movieapp.utils.CenteredTopBar
+import cvut.fel.zan.movieapp.utils.Constants.Companion.BASE_POSTER_IMAGE_URL
+import cvut.fel.zan.movieapp.utils.MainBottomNavigation
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun WatchedMoviesScreen(
+    navController: NavHostController,
+    mainBottomNavigationItems: List<BottomNavigationItem>,
+    currentRoute: String?,
+    watchListViewModel: WatchedMoviesViewModel = viewModel(),
+
+    ) {
+    val roomData = watchListViewModel.myMovieData.value.collectAsState(initial = emptyList()).value
+    Scaffold(
+        bottomBar = { MainBottomNavigation(mainBottomNavigationItems, currentRoute) },
+        topBar = {
+        CenteredTopBar("WatchList (${roomData.size})",
+            { navController.navigate(Routes.MovieSearch.route) },
+            { navController.navigate(Routes.MovieList.route) })
+    }) { padding: PaddingValues ->
+        if (roomData.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Image(
+                    painter = painterResource(id = R.drawable.sentiment_neutral_24px),
+                    contentDescription = "No data"
+                )
+                Text(
+                    text = "No Data in WatchList",
+                    color = Color.White,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+        } else {
+            LazyColumn(
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                items(roomData, key = { it.id }) {
+                    val movie = it
+                    val imageUrl = movie?.imagePath?.let { BASE_POSTER_IMAGE_URL + it }
+                    val context = LocalContext.current
+                    val dismissState = rememberSwipeToDismissBoxState(
+                        confirmValueChange = {
+                            when (it) {
+
+                                SwipeToDismissBoxValue.EndToStart -> {
+                                    watchListViewModel.removeFromWatchList(movie.id)
+                                    Toast.makeText(context, "Item deleted", Toast.LENGTH_SHORT)
+                                        .show()
+                                }
+
+                                SwipeToDismissBoxValue.Settled -> {
+                                    return@rememberSwipeToDismissBoxState false
+                                }
+
+                                SwipeToDismissBoxValue.StartToEnd -> {
+
+                                }
+                            }
+                            return@rememberSwipeToDismissBoxState true
+                        },
+                        // positional threshold of 25%
+                        positionalThreshold = { it * .25f }
+                    )
+                    SwipeToDismissBox(
+                        state = dismissState,
+                        enableDismissFromStartToEnd = false,
+                        backgroundContent = { DismissBackground(dismissState) },
+                        content = {
+                            SearchMovieCard(
+                                imageUrl = imageUrl ?: "",
+                                title = movie.title ?: "",
+                                overview = movie.releaseDate ?: ""
+                            ) {
+                                navController.navigate(Routes.MovieDetails.route + "/${movie.id}")
+                            }
+                        })
+
+                }
+            }
+        }
+    }
+
+}

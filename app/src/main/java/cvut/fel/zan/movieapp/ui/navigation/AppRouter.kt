@@ -1,5 +1,8 @@
 package cvut.fel.zan.movieapp.ui.navigation
 
+import android.os.Build
+import android.util.Log
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,34 +14,37 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.compose.runtime.*
-import androidx.navigation.compose.*
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import cvut.fel.zan.movieapp.R
 import cvut.fel.zan.movieapp.data.local.UserProfile
 import cvut.fel.zan.movieapp.ui.screens.*
-import cvut.fel.zan.movieapp.ui.viewmodels.SharedUserProfileViewModel
-import org.koin.androidx.compose.getViewModel
 
+
+@RequiresApi(Build.VERSION_CODES.S)
 @Composable
 fun AppRouter() {
     val navController = rememberNavController()
 
     MainAppRouter(
-        navController = navController,
+        navController = navController
         )
 }
 
+@RequiresApi(Build.VERSION_CODES.S)
 @Composable
 fun MainAppRouter(navController: NavHostController) {
-    val currentEntry by navController.currentBackStackEntryAsState()
-    val sharedVm: SharedUserProfileViewModel = getViewModel()
+    val MOVIE_ID_ARG = "movieId"
+    val SeeAllTags = "seeAllTags"
+    val genreId = "genId"
+    val genreName = "genName"
 
     val bottomItems = remember {
         listOf(
             BottomNavigationItem(
                 route = Routes.MovieList.route,
                 label = "Movies",
-                iconId = R.drawable.movie_24px,
+                iconId = R.drawable.travel_explore_24px,
                 contentDescription = "Movies",
                 onClick = { navigate(navController, Routes.MovieList) }
             ),
@@ -50,77 +56,93 @@ fun MainAppRouter(navController: NavHostController) {
                 onClick = { navigate(navController, Routes.UserProfile) }
             ),
             BottomNavigationItem(
-                route = Routes.RandomMovie.route,
-                label = "RandomMovie",
-                iconId = R.drawable.shuffle_24px,
-                contentDescription = "RandomMovie",
-                onClick = { navigate(navController, Routes.RandomMovie) }
+                route = Routes.WatchedMovies.route,
+                label = "WatchedMovies",
+                iconId = R.drawable.bookmarks_24px,
+                contentDescription = "WatchedMovies",
+                onClick = { navigate(navController, Routes.WatchedMovies) }
             )
         )
     }
 
     var userProfile by rememberSaveable {
-        mutableStateOf(
-            UserProfile(
-                name = "Phuc Thinh",
-                surname = "Dinh",
-                preferredGenres = listOf("Action", "Comedy")
-            )
-        )
+        mutableStateOf(UserProfile(name = "Phuc Thinh", surname = "Dinh"))
     }
 
     NavHost(
         navController = navController,
-        startDestination = Routes.Splashscreen
+        startDestination = Routes.Splashscreen.route
     ) {
-        composable<Routes.Splashscreen>() {
+        composable(Routes.Splashscreen.route) {
             Splashscreen(onNavigate = {
-                navController.navigate(Routes.MovieList) {
-                    popUpTo(Routes.Splashscreen) { inclusive = true }
+                navController.navigate(Routes.MovieList.route) {
+                    popUpTo(Routes.Splashscreen.route) { inclusive = true }
                 }
             })
         }
 
-        composable<Routes.MovieList>() {
-            val currentRoute = currentEntry?.destination?.route
-            MovieListScreen(
-                bottomItems,
-                currentRoute,
-                onItemClick = {
-                    navController.navigate(Routes.MovieEditor(it))
-                }
-            )
+        composable(Routes.MovieList.route) {
+            val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+            MovieHomeScreen(navController, bottomItems, currentRoute)
         }
 
-        composable<Routes.MovieEditor>() {
-            MovieEditorScreen(
-                onSave = {
-                    navController.popBackStack() },
-                onCancel = {
-                    navController.popBackStack() }
-            )
+        composable(
+            route = "MovieDetails/{$MOVIE_ID_ARG}",
+            arguments = listOf(navArgument(MOVIE_ID_ARG) { type = NavType.StringType })
+        ) { backStackEntry ->
+            val movieId = backStackEntry.arguments?.getString(MOVIE_ID_ARG) ?: "1"
+            val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+            Log.e("TAG_PASSED_KEY", "MovieDetails movieId = $movieId")
+            MovieDetailsScreen(navController, movieId, bottomItems, currentRoute)
         }
 
-        composable<Routes.RandomMovie>() {
-            val currentRoute = currentEntry?.destination?.route
-            RandomMovieScreen(
-                bottomItems,
-                currentRoute
+        composable(
+            route = "SeeAll/{$SeeAllTags}",
+            arguments = listOf(navArgument(SeeAllTags) { type = NavType.StringType })
+        ) { backStackEntry ->
+            val tag = backStackEntry.arguments?.getString(SeeAllTags) ?: "1"
+            val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+            Log.e("TAG_PASSED_KEY_all", "SeeAll tag = $tag")
+            SeeAllScreen(tag, navController, bottomItems, currentRoute)
+        }
+
+        composable(
+            route = "GenreWise/{$genreId}/{$genreName}",
+            arguments = listOf(
+                navArgument(genreId) { type = NavType.StringType },
+                navArgument(genreName) { type = NavType.StringType }
             )
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getString(genreId) ?: "1"
+            val name = backStackEntry.arguments?.getString(genreName) ?: ""
+            GenreWiseMoviesScreen(id, name, navController)
+        }
+
+        composable(Routes.MovieSearch.route) {
+            SearchScreen(navController = navController)
+        }
+
+        composable(Routes.WatchedMovies.route) {
+            val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+            WatchedMoviesScreen(navController, bottomItems, currentRoute)
         }
 
         composable<Routes.UserProfile>() {
-            val currentRoute = currentEntry?.destination?.route
+            val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
             UserProfileScreen(
                 bottomItems,
                 currentRoute,
                 userProfile,
                 {
-                    navController.navigate(Routes.UserProfileEditor(
-                        userProfile.name,
-                        userProfile.surname,
-                        userProfile.preferredGenres
-                    ))
+                    navController.navigate(
+                        Routes.UserProfileEditor(
+                            userProfile.name,
+                            userProfile.surname,
+                        )
+                    )
+                },
+                onClickBack = {
+                    navController.popBackStack()
                 }
             )
         }
@@ -138,6 +160,9 @@ fun MainAppRouter(navController: NavHostController) {
         }
     }
 }
+
+
+
 
 fun navigate(navController: NavHostController, route: Routes) {
     navController.navigate(route) {
