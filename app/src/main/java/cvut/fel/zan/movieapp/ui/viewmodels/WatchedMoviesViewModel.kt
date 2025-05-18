@@ -33,7 +33,7 @@ class WatchedMoviesViewModel(
         }
     }
 
-    fun addToWatchList(movie: MyMoviesModel) {
+    fun addToMyList(movie: MyMoviesModel) {
         viewModelScope.launch {
             myMovieListRepository.insertMovieInList(movie)
         }.invokeOnCompletion {
@@ -41,7 +41,7 @@ class WatchedMoviesViewModel(
         }
     }
 
-    fun removeFromWatchList(id: Int) {
+    fun removeFromMyList(id: Int) {
         viewModelScope.launch {
             myMovieListRepository.removeFromList(id = id)
         }.invokeOnCompletion {

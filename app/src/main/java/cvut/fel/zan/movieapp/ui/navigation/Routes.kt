@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 sealed class Routes(val route: String) {
 
     @Serializable
+    data object WatchedMovies : Routes("WatchedMovies")
+
+    @Serializable
     data object Splashscreen : Routes("Splashscreen")
 
     @Serializable
@@ -24,16 +27,13 @@ sealed class Routes(val route: String) {
     ): Routes("UserProfileEditor")
 
     @Serializable
-    data object WatchedMovies : Routes("WatchedMovies")
-
-    @Serializable
     data object MovieSeeAll: Routes("SeeAll")
 
     @Serializable
     data object MovieGenreWise: Routes("GenreWise")
 
     @Serializable
-    data object MovieSearch: Routes("Search")
+    data object MovieSearch: Routes("MovieSearch")
 
 
 }

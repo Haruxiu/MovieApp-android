@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -46,7 +47,7 @@ import org.koin.androidx.compose.getViewModel
 @Composable
 fun SeeAllScreen(
     selectedTitle: String,
-    navController: NavController,
+    navController: NavHostController,
     mainBottomNavigationItems: List<BottomNavigationItem>,
     currentRoute: String?
 ) {
@@ -88,8 +89,8 @@ fun SeeAllScreen(
         bottomBar = { MainBottomNavigation(mainBottomNavigationItems, currentRoute) },
         topBar = {
             CenteredTopBar(title,
-                { navController.navigate(Routes.MovieSearch.route) },
-                { navController.navigate(Routes.MovieList.route) })
+                { navController.navigate(Routes.MovieSearch) },
+                { navController.navigate(Routes.MovieList) })
         }
     ) { paddingValues ->
         Box(
@@ -105,7 +106,7 @@ fun SeeAllScreen(
                 columns = GridCells.Adaptive(150.dp),
             ) {
                 items(allMoviesPagination!!.itemCount) { i ->
-                    allMoviesPagination?.get(i)?.let {
+                    allMoviesPagination.get(i)?.let {
                         MovieItemSeeAll(
                             it,
                             navController
@@ -208,7 +209,7 @@ fun GenreWiseMoviesScreen(
                 columns = GridCells.Adaptive(150.dp),
             ) {
                 items(genresWiseMoviePagination!!.itemCount) { i ->
-                    genresWiseMoviePagination?.get(i)?.let {
+                    genresWiseMoviePagination.get(i)?.let {
                         MovieItemSeeAll(
                             it,
                             navController

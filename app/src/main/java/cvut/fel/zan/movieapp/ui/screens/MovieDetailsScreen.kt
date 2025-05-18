@@ -36,6 +36,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +62,7 @@ import cvut.fel.zan.movieapp.data.remote.response.MovieResponse
 import cvut.fel.zan.movieapp.data.repository.ApiCallResult
 import cvut.fel.zan.movieapp.models.Cast
 import cvut.fel.zan.movieapp.ui.components.HomeSmallThumb
+import cvut.fel.zan.movieapp.ui.components.RatingDialog
 import cvut.fel.zan.movieapp.ui.navigation.BottomNavigationItem
 import cvut.fel.zan.movieapp.ui.navigation.Routes
 import cvut.fel.zan.movieapp.ui.viewmodels.MovieDetailsViewModel
@@ -121,7 +125,7 @@ fun MovieDetailsScreen(
             when (castMovieState) {
                 is ApiCallResult.Success -> {
                     val castList =
-                        ((castMovieState as ApiCallResult.Success<List<Cast>?>).data as? List<Cast>)
+                        (castMovieState as ApiCallResult.Success<List<Cast>?>).data
                             ?: emptyList()
                     CastMediaSection(castList)
                 }
@@ -197,7 +201,7 @@ fun CastMemberItem(cast: Cast) {
     ) {
         if (cast.profilePath != null) {
             Image(
-                painter = rememberAsyncImagePainter(model = Constants.BASE_POSTER_IMAGE_URL + cast.profilePath),
+                painter = rememberAsyncImagePainter(model = BASE_POSTER_IMAGE_URL + cast.profilePath),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
@@ -257,11 +261,17 @@ fun DisplayMovieData(
     watchedMoviesViewModel.exist(moviesInfo!!.id)
     var  exist = watchedMoviesViewModel.exist.value
 
-    Log.e("TAG_exist_>", "DisplayMovieData: "+exist )
+    var showRatingDialog by remember { mutableStateOf(false) }
+    var selectedRating: Double by remember { mutableStateOf(5.0) }
+
+
+    Log.e("TAG_exist_>", "DisplayMovieData: $exist")
     var context = LocalContext.current
     val date = SimpleDateFormat.getDateInstance().format(Date())
+
+
     val myListMovie = MyMoviesModel(
-        id = moviesInfo!!.id,
+        id = moviesInfo.id,
         imagePath = moviesInfo.posterPath,
         title = moviesInfo.title,
         releaseDate = moviesInfo.releaseDate,
@@ -277,7 +287,7 @@ fun DisplayMovieData(
                 .height(250.dp)
         ) {
 
-            Image(painter = rememberAsyncImagePainter(Constants.BASE_BACKDROP_IMAGE_URL + moviesInfo!!.backdropPath),
+            Image(painter = rememberAsyncImagePainter(Constants.BASE_BACKDROP_IMAGE_URL + moviesInfo.backdropPath),
                 contentDescription = "Backdrop Image",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -303,7 +313,7 @@ fun DisplayMovieData(
                     .clickable {
                         navController.popBackStack()
                     }
-                    .padding(24.dp)
+                    .padding(start = 16.dp, top = 16.dp)
             )
             Image(
                 painter = rememberAsyncImagePainter(BASE_POSTER_IMAGE_URL + moviesInfo.posterPath),
@@ -322,7 +332,7 @@ fun DisplayMovieData(
                     .padding(top = 16.dp, end = 4.dp),
                 onClick = {
                     if (exist != 0) {
-                        watchedMoviesViewModel.removeFromWatchList(id = moviesInfo.id)
+                        watchedMoviesViewModel.removeFromMyList(id = moviesInfo.id)
                         Toast.makeText(
                             context,
                             "Remove From your Watched List",
@@ -330,12 +340,7 @@ fun DisplayMovieData(
                         ).show()
 
                     } else {
-                        watchedMoviesViewModel.addToWatchList(myListMovie)
-                        Toast.makeText(
-                            context,
-                            "Added to your Watched List",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        showRatingDialog = true
                     }
                 }) {
                 Icon(
@@ -352,7 +357,7 @@ fun DisplayMovieData(
         }
         Spacer(modifier = Modifier.height(80.dp))
         Text(
-            text = moviesInfo!!.title,
+            text = moviesInfo.title,
             fontFamily = netflixFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 25.sp,
@@ -388,7 +393,7 @@ fun DisplayMovieData(
             ) {
                 val context = LocalContext.current
                 MovieField(context.getString(R.string.release_date), moviesInfo.releaseDate)
-                MovieField("Duration", moviesInfo?.runtime.toString() + " min.")
+                MovieField("Duration", moviesInfo.runtime.toString() + " min.")
                 MovieField("Rating", "⭐ " + moviesInfo.voteAverage)
                 MovieField("Language", moviesInfo.spokenLanguages[0].name)
             }
@@ -398,6 +403,27 @@ fun DisplayMovieData(
         moviesInfo.overview?.let { OverviewSection(it, moviesInfo.tagline) }
 
     }
+
+    if (showRatingDialog) {
+        RatingDialog(
+            currentRating = selectedRating,
+            onConfirm = { rating ->
+                selectedRating = rating
+                watchedMoviesViewModel.addToMyList(
+                    myListMovie.copy(myRating = rating)
+                )
+                Toast.makeText(
+                    context,
+                    "Added to your Watched List with $rating⭐",
+                    Toast.LENGTH_SHORT
+                ).show()
+                showRatingDialog = false
+            },
+            onDismiss = { showRatingDialog = false }
+        )
+    }
+
+
 }
 
 @Composable

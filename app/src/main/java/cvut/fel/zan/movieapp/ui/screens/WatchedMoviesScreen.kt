@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.lifecycle.viewmodel.compose.viewModel
 
 import androidx.navigation.NavHostController
 import cvut.fel.zan.movieapp.R
@@ -35,6 +34,7 @@ import cvut.fel.zan.movieapp.ui.viewmodels.WatchedMoviesViewModel
 import cvut.fel.zan.movieapp.utils.CenteredTopBar
 import cvut.fel.zan.movieapp.utils.Constants.Companion.BASE_POSTER_IMAGE_URL
 import cvut.fel.zan.movieapp.utils.MainBottomNavigation
+import org.koin.androidx.compose.getViewModel
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -42,16 +42,17 @@ fun WatchedMoviesScreen(
     navController: NavHostController,
     mainBottomNavigationItems: List<BottomNavigationItem>,
     currentRoute: String?,
-    watchListViewModel: WatchedMoviesViewModel = viewModel(),
-
     ) {
-    val roomData = watchListViewModel.myMovieData.value.collectAsState(initial = emptyList()).value
+    val watchedMoviesViewModel : WatchedMoviesViewModel = getViewModel()
+    val roomData = watchedMoviesViewModel.myMovieData.value.collectAsState(initial = emptyList()).value
+    val existValue = watchedMoviesViewModel.exist.value
+
     Scaffold(
         bottomBar = { MainBottomNavigation(mainBottomNavigationItems, currentRoute) },
         topBar = {
-        CenteredTopBar("WatchList (${roomData.size})",
-            { navController.navigate(Routes.MovieSearch.route) },
-            { navController.navigate(Routes.MovieList.route) })
+        CenteredTopBar("MyList (${roomData.size})",
+            { navController.navigate(Routes.MovieSearch) },
+            { navController.popBackStack() })
     }) { padding: PaddingValues ->
         if (roomData.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize()) {
@@ -60,7 +61,7 @@ fun WatchedMoviesScreen(
                     contentDescription = "No data"
                 )
                 Text(
-                    text = "No Data in WatchList",
+                    text = "No Data in MyList",
                     color = Color.White,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -73,14 +74,14 @@ fun WatchedMoviesScreen(
             ) {
                 items(roomData, key = { it.id }) {
                     val movie = it
-                    val imageUrl = movie?.imagePath?.let { BASE_POSTER_IMAGE_URL + it }
+                    val imageUrl = movie.imagePath?.let { BASE_POSTER_IMAGE_URL + it }
                     val context = LocalContext.current
                     val dismissState = rememberSwipeToDismissBoxState(
                         confirmValueChange = {
                             when (it) {
 
                                 SwipeToDismissBoxValue.EndToStart -> {
-                                    watchListViewModel.removeFromWatchList(movie.id)
+                                    watchedMoviesViewModel.removeFromMyList(movie.id)
                                     Toast.makeText(context, "Item deleted", Toast.LENGTH_SHORT)
                                         .show()
                                 }
@@ -105,8 +106,10 @@ fun WatchedMoviesScreen(
                         content = {
                             SearchMovieCard(
                                 imageUrl = imageUrl ?: "",
-                                title = movie.title ?: "",
-                                overview = movie.releaseDate ?: ""
+                                title = movie.title,
+                                overview = movie.releaseDate,
+                                myRating = movie.myRating,
+                                isInWatchedList = true,
                             ) {
                                 navController.navigate(Routes.MovieDetails.route + "/${movie.id}")
                             }

@@ -13,7 +13,6 @@ import cvut.fel.zan.movieapp.data.repository.ApiCallResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.asStateFlow
 import cvut.fel.zan.movieapp.data.remote.response.GenreResponse
 import cvut.fel.zan.movieapp.data.remote.response.MovieResponse
 import cvut.fel.zan.movieapp.data.repository.MovieRepository
@@ -41,6 +40,9 @@ class MovieListViewModel(
 
     private val _response6: MutableStateFlow<ApiCallResult<GenreResponse?>> = MutableStateFlow(ApiCallResult.Loading)
     val genresMoviesResponses: StateFlow<ApiCallResult<GenreResponse?>> = _response6
+
+    private val _response7: MutableStateFlow<ApiCallResult<GenreResponse?>> = MutableStateFlow(ApiCallResult.Loading)
+    val popularMoviesResponses: StateFlow<ApiCallResult<GenreResponse?>> = _response7
 
     var genresWiseMovieListState: Flow<PagingData<Movies>>? = null
 
@@ -109,6 +111,19 @@ class MovieListViewModel(
             }
         }
     }
+
+//    fun fetchPopularMovies() {
+//        viewModelScope.launch {
+//            try {
+//                val response = movieRepository.getPopularMoviesRepo().first()
+//                _response7.emit(ApiCallResult.Success(response))
+//            } catch (e: Exception) {
+//                val errorMessage = "An error occurred. Please try again."
+//                _response7.emit(ApiCallResult.Error(errorMessage))
+//            }
+//        }
+//    }
+
 
     fun fetchUpcomingMovies() {
         viewModelScope.launch {

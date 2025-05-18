@@ -37,7 +37,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -67,7 +66,6 @@ import kotlin.random.Random
 fun SimpleLightTopAppBar(
     title: String,
     onClickSearch: () -> Unit,
-    function: () -> Unit,
 ) {
 
     val act = LocalActivity.current as Activity
@@ -302,4 +300,5 @@ fun MainBottomNavigation(
 
 @Composable
 fun VerticalSpacer8() = Spacer(modifier = Modifier.height(8.dp))
+
 

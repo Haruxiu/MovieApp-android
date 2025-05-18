@@ -76,9 +76,8 @@ fun MovieHomeScreen(
         bottomBar = { MainBottomNavigation(mainBottomNavigationItems, currentRoute) },
         topBar = {
         SimpleLightTopAppBar(
-            "TMDB Compose",
-            { navController.navigate(Routes.MovieSearch.route) },
-            { navController.navigate(Routes.WatchedMovies.route) }
+            "HomeScreen",
+            { navController.navigate(Routes.MovieSearch) },
         )
     }) { padding: PaddingValues ->
         if (networkResult != "No Connection") {
@@ -95,7 +94,6 @@ fun MovieHomeScreen(
 @Composable
 fun HomeScreen(viewModel: MovieListViewModel = getViewModel(),navController: NavHostController) {
     val showExitDialog = remember { mutableStateOf(false) }
-    //Exit Dialog Code
     if (showExitDialog.value) {
         ShowExitDialog {
             showExitDialog.value = false
@@ -103,7 +101,6 @@ fun HomeScreen(viewModel: MovieListViewModel = getViewModel(),navController: Nav
     }
     BackHandler(enabled = true) {
         if (showExitDialog.value) {
-            // Exit the app
             android.os.Process.killProcess(android.os.Process.myPid())
         } else {
             showExitDialog.value = true
@@ -116,6 +113,7 @@ fun HomeScreen(viewModel: MovieListViewModel = getViewModel(),navController: Nav
     val nowPlayingMovieState by viewModel.nowPlayingMoviesResponses.collectAsState()
     val upcomingMovieState by viewModel.upcomingMoviesResponses.collectAsState()
     val genresMovieState by viewModel.genresMoviesResponses.collectAsState()
+    val popularMovieState by viewModel.popularMoviesResponses.collectAsState()
     val moviesLazyPagingItems = viewModel.popularAllListState.collectAsLazyPagingItems()
 
 
@@ -199,16 +197,23 @@ fun HomeScreen(viewModel: MovieListViewModel = getViewModel(),navController: Nav
 
 
         HomeHeader(
-            "Popular Movies",
-            { navController.navigate(Routes.MovieSeeAll.route + "/${popularAllListScreen}") },
-            true
+            title = "Popular Movies",
+            onClick = { navController.navigate(Routes.MovieSeeAll.route + "/${popularAllListScreen}") },
+            showMore = true
         )
+
         LazyRow {
             items(moviesLazyPagingItems.itemCount) { index ->
-                HomeSmallThumb(
-                    Constants.BASE_POSTER_IMAGE_URL + moviesLazyPagingItems[index]?.posterPath
-                ) { navController.navigate(Routes.MovieList.route + "/${moviesLazyPagingItems[index]?.id}") }
+                val movie = moviesLazyPagingItems[index]
+                if (movie != null && movie.id != null && movie.posterPath != null) {
+                    HomeSmallThumb(
+                        imageUrl = Constants.BASE_POSTER_IMAGE_URL + movie.posterPath
+                    ) {
+                        navController.navigate(Routes.MovieDetails.route + "/${movie.id}")
+                    }
+                }
             }
+
             moviesLazyPagingItems.apply {
                 when {
                     loadState.refresh is LoadState.Loading -> {
@@ -220,13 +225,21 @@ fun HomeScreen(viewModel: MovieListViewModel = getViewModel(),navController: Nav
                     }
 
                     loadState.refresh is LoadState.Error -> {
-                        val e = moviesLazyPagingItems.loadState.refresh as LoadState.Error
-                        item { e.error.localizedMessage?.let { ErrorStrip(message = it) } }
+                        val e = loadState.refresh as LoadState.Error
+                        item {
+                            e.error.localizedMessage?.let {
+                                ErrorStrip(message = it)
+                            }
+                        }
                     }
 
                     loadState.append is LoadState.Error -> {
-                        val e = moviesLazyPagingItems.loadState.append as LoadState.Error
-                        item { e.error.localizedMessage?.let { ErrorStrip(message = it) } }
+                        val e = loadState.append as LoadState.Error
+                        item {
+                            e.error.localizedMessage?.let {
+                                ErrorStrip(message = it)
+                            }
+                        }
                     }
                 }
             }

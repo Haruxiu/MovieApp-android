@@ -74,7 +74,7 @@ import cvut.fel.zan.movieapp.ui.navigation.Routes
 import cvut.fel.zan.movieapp.utils.Constants.Companion.BASE_POSTER_IMAGE_URL
 import cvut.fel.zan.movieapp.utils.VerticalSpacer8
 import cvut.fel.zan.movieapp.utils.netflixFamily
-
+import java.util.Locale
 
 
 @Composable
@@ -189,55 +189,88 @@ fun SearchMovieCard(
     imageUrl: String,
     title: String?,
     overview: String?,
-    openDetailsPage: () -> Unit,
+    myRating: Double?,
+    isInWatchedList: Boolean,
+    openDetailsPage: () -> Unit
 ) {
     Card(
-        modifier = Modifier.padding(8.dp),
-        onClick = {
-            openDetailsPage()
-        },
+        modifier = Modifier
+            .padding(8.dp)
+            .fillMaxWidth(),
+        onClick = openDetailsPage,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(
-                3.dp
-            )
+            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(3.dp)
         ),
     ) {
-        Row(verticalAlignment = CenterVertically) {
-            Card(Modifier.size(128.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+        ) {
+            // --- Poster ---
+            Card(
+                modifier = Modifier.size(96.dp),
+                shape = RoundedCornerShape(8.dp),
+            ) {
                 Image(
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    painter = rememberAsyncImagePainter(
-                        buildImageRequest(imageUrl)
-                    ),
-                    contentScale = ContentScale.FillWidth,
-                    contentDescription = null
+                    painter = rememberAsyncImagePainter(buildImageRequest(imageUrl)),
+                    contentDescription = title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
+
+            // --- Title & Overview ---
             Column(
-                Modifier
-                    .padding(vertical = 14.dp, horizontal = 14.dp)
+                modifier = Modifier
                     .weight(1f)
+                    .padding(start = 12.dp, end = 8.dp)
             ) {
-                if (title != null) {
+                title?.let {
                     Text(
-                        text = title, maxLines = 1,
+                        text = it,
+                        maxLines = 1,
                         color = Color.White,
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.W500)
                     )
                 }
-                if (overview != null) {
+                overview?.let {
                     Text(
-                        text = overview, maxLines = 2,
+                        text = it,
+                        maxLines = 2,
                         color = MaterialTheme.colorScheme.outline,
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
             }
 
+            // --- Rating (only shown if in watched list) ---
+            if (isInWatchedList && myRating != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                ) {
+                    Text(
+                        text = "%.1f".format(Locale.US, myRating),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White
+                    )
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = "Your rating",
+                        tint = Color(0xFFFFC107),
+                        modifier = Modifier
+                            .size(16.dp)
+                            .padding(start = 4.dp)
+                    )
+                }
+            }
         }
     }
 }
+
 
 @Composable
 fun HomeSmallThumb(imageUrl: String, openDetailsPage: () -> Unit) {
