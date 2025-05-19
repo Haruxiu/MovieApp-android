@@ -28,7 +28,7 @@ fun AppRouter() {
 
     MainAppRouter(
         navController = navController
-        )
+    )
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
@@ -177,4 +177,3 @@ fun navigate(navController: NavHostController, route: Routes) {
         restoreState = true
     }
 }
-

@@ -34,6 +34,7 @@ sealed class Routes(val route: String) {
 
     @Serializable
     data object MovieSearch: Routes("MovieSearch")
+    companion object
 
 
 }

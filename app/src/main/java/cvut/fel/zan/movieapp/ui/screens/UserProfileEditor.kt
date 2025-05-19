@@ -13,23 +13,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cvut.fel.zan.movieapp.data.local.UserProfile
 import cvut.fel.zan.movieapp.ui.theme.MovieAppTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.rememberNavController
 import cvut.fel.zan.movieapp.ui.viewmodels.UserProfileEditorEvent
 import cvut.fel.zan.movieapp.ui.viewmodels.UserProfileEditorViewModel
 import cvut.fel.zan.movieapp.ui.viewmodels.UserProfileUiState
+import org.koin.androidx.compose.getViewModel
+import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserProfileEditorScreen(
     saveUserProfile: (UserProfile) -> Unit,
     cancelEditing: () -> Unit,
-    viewModel: UserProfileEditorViewModel = viewModel(),
-) {
+    ) {
+    val viewModel: UserProfileEditorViewModel = getViewModel()
     val userProfile by viewModel.userProfile.collectAsStateWithLifecycle()
-
 
     Scaffold(
         topBar = {
@@ -54,7 +57,6 @@ fun UserProfileEditorScreen(
                         Icon(Icons.Filled.Done, contentDescription = "Save")
                     }
                 }
-
             )
         },
         modifier = Modifier.fillMaxSize()
@@ -66,14 +68,12 @@ fun UserProfileEditorScreen(
         )
     }
 }
-
 @Composable
 fun UserProfileEditorContent(
     userProfile: UserProfileUiState,
     onScreenEvent: (UserProfileEditorEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
@@ -87,7 +87,6 @@ fun UserProfileEditorContent(
             label = { Text("First Name") },
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         )
-
         // Surname Input
         OutlinedTextField(
             value = userProfile.surname,
@@ -95,9 +94,5 @@ fun UserProfileEditorContent(
             label = { Text("Surname") },
             modifier = Modifier.fillMaxWidth().padding(16.dp)
         )
-
     }
-
 }
-
-

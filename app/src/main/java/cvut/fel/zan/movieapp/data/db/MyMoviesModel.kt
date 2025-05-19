@@ -12,5 +12,6 @@ data class MyMoviesModel(
     val releaseDate: String,
     val rating: Double,
     val addedOn: String,
-    val myRating: Double? = null
+    val myRating: Double? = null,
+    val genreNames: List<String>
 )

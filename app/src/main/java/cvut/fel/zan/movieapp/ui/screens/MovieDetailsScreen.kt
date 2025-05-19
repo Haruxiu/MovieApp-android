@@ -276,7 +276,9 @@ fun DisplayMovieData(
         title = moviesInfo.title,
         releaseDate = moviesInfo.releaseDate,
         rating = moviesInfo.voteAverage,
-        addedOn = date
+        addedOn = date,
+        myRating = selectedRating,
+        genreNames = moviesInfo.genres.map { it.name }
     )
     Column(
         modifier = Modifier.fillMaxWidth()
