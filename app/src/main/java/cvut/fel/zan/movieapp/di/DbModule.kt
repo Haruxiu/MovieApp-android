@@ -9,10 +9,10 @@ import org.koin.dsl.module
 val databaseModule = module {
     single<MovieDatabase> {
         Room.databaseBuilder(
-            androidApplication(),
-            MovieDatabase::class.java,
-            "watch_list_table"
-        ).fallbackToDestructiveMigration()
+                androidApplication(),
+                MovieDatabase::class.java,
+                "watch_list_table"
+            ).fallbackToDestructiveMigration(false)
             .build()
     }
 

@@ -1,24 +1,26 @@
 package cvut.fel.zan.movieapp.ui.screens
 
-
-import androidx.compose.foundation.Image
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import cvut.fel.zan.movieapp.R
 import cvut.fel.zan.movieapp.data.local.UserProfile
+import cvut.fel.zan.movieapp.ui.components.LastWatchedMovie
+import cvut.fel.zan.movieapp.ui.components.MyRatedMovies
+import cvut.fel.zan.movieapp.ui.components.ProfileHeader
+import cvut.fel.zan.movieapp.ui.components.ProfileStats
+import cvut.fel.zan.movieapp.ui.components.UserProfileAppBar
 import cvut.fel.zan.movieapp.ui.navigation.BottomNavigationItem
-import cvut.fel.zan.movieapp.ui.theme.MovieAppTheme
+import cvut.fel.zan.movieapp.ui.viewmodels.UserProfileEditorEvent
+import cvut.fel.zan.movieapp.ui.viewmodels.UserProfileEditorViewModel
 import cvut.fel.zan.movieapp.utils.MainBottomNavigation
+import cvut.fel.zan.movieapp.ui.viewmodels.WatchedMoviesViewModel
+import org.koin.androidx.compose.getViewModel
+import androidx.compose.runtime.getValue
 
 @Composable
 fun UserProfileScreen(
@@ -27,124 +29,56 @@ fun UserProfileScreen(
     userProfile: UserProfile,
     startEditing: () -> Unit,
     onClickBack: () -> Unit
-
 ) {
+
+//    val profileVm: UserProfileEditorViewModel = getViewModel()
+//    val userProfileUiState by profileVm.userProfile.collectAsState()
+
+    // ViewModel pro filmy
+    val watchedVm: WatchedMoviesViewModel = getViewModel()
+    val myMovies = watchedVm.myMovieData.value.collectAsState(initial = emptyList()).value
+
+//    // Launcher pro výběr avataru
+//    val galleryLauncher = rememberLauncherForActivityResult(
+//        contract = ActivityResultContracts.GetContent()
+//    ) { uri ->
+//        uri?.let {
+//            profileVm.onEvent(UserProfileEditorEvent.AvatarChanged(it.toString()))
+//        }
+//    }
+
+    val lastWatchedMovie = myMovies.lastOrNull()
+
+
     Scaffold(
-        topBar = { UserProfileAppBar(startEditing,onClickBack) },
+        topBar = { UserProfileAppBar(startEditing, onClickBack) },
         bottomBar = { MainBottomNavigation(mainBottomNavigationItems, currentRoute) },
         modifier = Modifier.fillMaxSize(),
     ) { innerPadding ->
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .padding(16.dp)
         ) {
-            // User info on the side
-            UserProfileSideInfo(userProfile = userProfile, modifier = Modifier.weight(0.3f))
+            ProfileHeader(userProfile)
+            VerticalSpacer24()
 
-            // Main content: User's movie list
-            UserProfileContent(userProfile = userProfile, modifier = Modifier.weight(0.7f))
+            ProfileStats(myMovies)
+            VerticalSpacer24()
+
+            MyRatedMovies(myMovies)
+            VerticalSpacer24()
+
+            LastWatchedMovie(movie = lastWatchedMovie)
+
         }
     }
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun UserProfileAppBar(
-    startEditing: () -> Unit,
-    onClickBack: () -> Unit
-
-) {
-    TopAppBar(
-        title = { Text("User Profile") },
-        navigationIcon = {
-            IconButton(onClick = {
-                onClickBack()
-            }) {
-                Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-            }
-        },
-        actions = {
-            IconButton(onClick = startEditing) {
-                Icon(
-                    painter = painterResource(R.drawable.edit_24px),
-                    contentDescription = "Edit user profile"
-                )
-            }
-        }
-    )
-}
-
 
 @Composable
-fun UserProfileSideInfo(
-    userProfile: UserProfile,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .fillMaxHeight()
-            .padding(16.dp)
-    ) {
-        Image(
-            painter = painterResource(R.drawable.profile_placeholder),
-            contentDescription = "User profile picture",
-            modifier = Modifier
-                .padding(top = 24.dp)
-                .height(80.dp)
-                .fillMaxWidth()
-        )
-
-        Text(
-            text = "${userProfile.name} ${userProfile.surname}",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top =8.dp)
-        )
-
-
-    }
-}
-
-@Composable
-fun UserProfileContent(
-    userProfile: UserProfile,
-    modifier: Modifier = Modifier
-) {
-    val scrollableColumnState = rememberScrollState()
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp)
-            .verticalScroll(scrollableColumnState),
-    ) {
-        Text(
-            text = "Movies in your list",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-
-
-    }
-}
-
-
-
-@Preview(showBackground = true)
-@Composable
-fun UserProfileScreenPreview() {
-    MovieAppTheme {
-        UserProfileScreen(
-            mainBottomNavigationItems = listOf(),
-            currentRoute = "",
-            userProfile = UserProfile(
-                name = "Phuc Thinh",
-                surname = "Dinh"
-            ),
-            startEditing = {},
-            onClickBack = {}
-        )
-    }
+fun VerticalSpacer24() {
+    Spacer(modifier = Modifier.height(24.dp))
 }

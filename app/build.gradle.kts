@@ -58,7 +58,10 @@ android {
 
 dependencies {
 
-
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.guava)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.accompanist.permissions)
     implementation(libs.retrofit.v290)
     implementation(libs.converter.gson)
     implementation(libs.gson.v288)
@@ -82,6 +85,7 @@ dependencies {
     implementation(libs.logging.interceptor)
     implementation(libs.androidx.paging.common.android)
     implementation(libs.androidx.paging.compose.android)
+    implementation(libs.androidx.compiler)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)
     implementation (libs.squareup.retrofit)
