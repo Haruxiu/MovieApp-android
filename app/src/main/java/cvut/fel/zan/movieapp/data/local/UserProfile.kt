@@ -9,6 +9,7 @@ import kotlinx.serialization.Serializable
 data class UserProfile(
     val name: String = "",
     val surname: String = "",
+    val avatarUri: String? = null
 ) : Parcelable
 
 
