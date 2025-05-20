@@ -117,14 +117,10 @@ fun ProfileHeader(
     onAvatarTap: () -> Unit
 ) {
     val context = LocalContext.current
-    var bitmap: ImageBitmap? = null
-
-    avatarUri?.let {
-        runCatching {
-            val src = ImageDecoder.createSource(context.contentResolver, Uri.parse(it))
-            ImageDecoder.decodeBitmap(src).asImageBitmap()
-        }.onSuccess { bitmap = it }
-    }
+    val painter = rememberAsyncImagePainter(
+        model = avatarUri ?: R.drawable.profile_placeholder,
+        error = painterResource(id = R.drawable.profile_placeholder)
+    )
 
     Column(
         modifier = Modifier
@@ -141,23 +137,12 @@ fun ProfileHeader(
                 .clickable { onAvatarTap() },
             contentAlignment = Alignment.Center
         ) {
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap!!,
-                    contentDescription = "User avatar",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Image(
-                    painter = rememberAsyncImagePainter(R.drawable.profile_placeholder),
-                    contentDescription = "Default avatar",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    contentScale = ContentScale.Fit
-                )
-            }
+            Image(
+                painter = painter,
+                contentDescription = "User avatar",
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))

@@ -44,8 +44,8 @@ fun Context.showNotification(
     notificationManager.notify(1, notification)
 }
 
-const val CHANNEL_ID = "playground_main_channel"
-const val CHANNEL_NAME = "Playground main channel"
+const val CHANNEL_ID = "mymol_main_channel"
+const val CHANNEL_NAME = "MYMOL main channel"
 
 @RequiresPermission(Manifest.permission.SCHEDULE_EXACT_ALARM)
 fun Context.scheduleNotification(

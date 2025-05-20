@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -18,8 +19,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import androidx.navigation.toRoute
 import cvut.fel.zan.movieapp.R
 import cvut.fel.zan.movieapp.data.local.UserProfile
+import cvut.fel.zan.movieapp.data.local.dataStore
 import cvut.fel.zan.movieapp.ui.screens.*
 import cvut.fel.zan.movieapp.ui.viewmodels.UserProfileEditorViewModel
 import org.koin.androidx.compose.getViewModel
@@ -145,28 +148,31 @@ fun MainAppRouter(navController: NavHostController) {
                 currentBackStackEntry.value?.destination?.route,
                 userProfile,
                 startEditing = {
-                    navController.currentBackStackEntry?.savedStateHandle
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
                         ?.set("initialProfile", userProfile)
-                        // stash your profile into the handle so we can read it below:
-                        navController.navigate(Routes.UserProfileEditor(
-                            userProfile.name,
-                            userProfile.surname,
-                        ))
-                    }
-                ,
+                    navController.navigate(Routes.UserProfileEditor(
+                        userProfile.name,
+                        userProfile.surname,
+                        userProfile.avatarUri
+                    ))
+                },
                 onClickBack = {
                     navController.popBackStack()
                 }
             )
 
-            val updated by backstack.savedStateHandle
-                .getStateFlow("updatedProfile", userProfile)
-                .collectAsState()
-
-            LaunchedEffect(updated) {
-                userProfile = updated
+            // Watch for updates from the editor
+            LaunchedEffect(Unit) {
+                backstack.savedStateHandle.getStateFlow<UserProfile>(
+                    "updatedProfile",
+                    userProfile
+                ).collect { updated ->
+                    if (updated != userProfile) {
+                        userProfile = updated
+                    }
+                }
             }
-
         }
 
         composable<Routes.UserProfileEditor>(){ backStack ->
@@ -174,20 +180,43 @@ fun MainAppRouter(navController: NavHostController) {
             val initial = backStack.savedStateHandle
                 .getStateFlow("initialProfile", UserProfile()).value
 
+            val context = LocalContext.current
+            val dataStore = context.dataStore
+
+            val route = try {
+                backStack.toRoute<Routes.UserProfileEditor>()
+            } catch (e: Exception) {
+                Routes.UserProfileEditor(
+                    name = initial.name,
+                    surname = initial.surname,
+                    avatarUri = initial.avatarUri
+                )
+            }
+
             val vm: UserProfileEditorViewModel = getViewModel(
-                parameters = { parametersOf(initial) }
+                parameters = {
+                    parametersOf(
+                        backStack.savedStateHandle,
+                        dataStore,
+                        UserProfile(
+                            name = route.name,
+                            surname = route.surname,
+                            avatarUri = route.avatarUri
+                        )
+                    )
+                }
             )
+            val previousEntry = navController.previousBackStackEntry
 
             UserProfileEditorScreen(
-                saveUserProfile = { updated ->
-                    // write back and pop…
-                    backStack.savedStateHandle["updatedProfile"] = updated
+                saveUserProfile = { updatedProfile ->
+                    previousEntry?.savedStateHandle?.set("updatedProfile", updatedProfile)
                     navController.popBackStack()
                 },
-                cancelEditing = { navController.popBackStack() }
+                cancelEditing = { navController.popBackStack() },
+                viewModel = vm
             )
         }
-
     }
 }
 

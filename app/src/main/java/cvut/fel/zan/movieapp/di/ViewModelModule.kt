@@ -20,10 +20,7 @@ val viewModelModule = module {
     factory { SearchViewModel(searchRepository = get()) }
     factory { WatchedMoviesViewModel(myMovieListRepository = get()) }
 
-    viewModel { (initial: UserProfile) ->
-        UserProfileEditorViewModel(
-            initialProfile = initial,
-            dataStore      = get()
-        )
+    viewModel { (savedStateHandle: SavedStateHandle, dataStore: DataStore<Preferences>, initial: UserProfile) ->
+        UserProfileEditorViewModel(savedStateHandle, dataStore, initial)
     }
 }

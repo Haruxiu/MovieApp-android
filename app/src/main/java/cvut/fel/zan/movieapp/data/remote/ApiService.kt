@@ -8,7 +8,6 @@ import cvut.fel.zan.movieapp.data.remote.response.MovieResponse
 import cvut.fel.zan.movieapp.data.remote.response.MultiSearchResponse
 import cvut.fel.zan.movieapp.utils.Constants.Companion.API_KEY
 import cvut.fel.zan.movieapp.utils.Constants.Companion.LANGUAGE_CONST
-import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query

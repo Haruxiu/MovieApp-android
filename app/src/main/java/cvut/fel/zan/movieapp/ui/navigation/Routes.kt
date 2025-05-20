@@ -24,6 +24,7 @@ sealed class Routes(val route: String) {
     data class UserProfileEditor(
         val name: String,
         val surname: String,
+        val avatarUri: String? = null
     ): Routes("UserProfileEditor")
     @Serializable
 

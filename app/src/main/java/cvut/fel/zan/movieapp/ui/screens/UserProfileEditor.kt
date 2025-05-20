@@ -35,13 +35,14 @@ import cvut.fel.zan.movieapp.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
+import androidx.datastore.dataStore
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserProfileEditorScreen(
     saveUserProfile: (UserProfile) -> Unit,
     cancelEditing: () -> Unit,
-    viewModel: UserProfileEditorViewModel = getViewModel ()
+    viewModel: UserProfileEditorViewModel
 ) {
     val userProfile by viewModel.userProfile.collectAsStateWithLifecycle()
 
@@ -65,13 +66,8 @@ fun UserProfileEditorScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            saveUserProfile(
-                                UserProfile(
-                                    name = userProfile.name,
-                                    surname = userProfile.surname,
-                                    avatarUri = userProfile.avatarUri
-                                )
-                            )
+                            val updatedProfile = viewModel.getCurrentProfile()
+                            saveUserProfile(updatedProfile)
                         }
                     ) {
                         Icon(Icons.Filled.Done, contentDescription = "Save")

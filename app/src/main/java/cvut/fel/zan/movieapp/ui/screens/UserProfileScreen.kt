@@ -27,7 +27,7 @@ fun UserProfileScreen(
     currentRoute: String?,
     userProfile: UserProfile,
     startEditing: () -> Unit,
-    onClickBack: () -> Unit,
+    onClickBack: () ->  Unit,
 //    viewModel: UserProfileEditorViewModel = viewModel ()
 ) {
 
