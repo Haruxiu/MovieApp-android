@@ -62,8 +62,11 @@ movieapp/
 
 3. Let Gradle sync, then run the app on an emulator or physical device
 
+---
 
 ## Recommendation - dark mode support (light mode not properly set up)
+
+---
 
 ##👤 User Profile
 Users can:
@@ -74,6 +77,7 @@ Choose an avatar image - DataStore (saving not working properly yet via version 
 
 Rate movies they've watched
 
+---
 
 ##📦 Future Enhancements
 Add dark mode support
