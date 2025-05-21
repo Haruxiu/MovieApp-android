@@ -116,9 +116,8 @@ fun ProfileHeader(
     avatarUri: String?,
     onAvatarTap: () -> Unit
 ) {
-    val context = LocalContext.current
     val painter = rememberAsyncImagePainter(
-        model = avatarUri ?: R.drawable.profile_placeholder,
+        model = avatarUri?.takeIf { it.isNotEmpty() } ?: R.drawable.profile_placeholder,
         error = painterResource(id = R.drawable.profile_placeholder)
     )
 
@@ -186,13 +185,6 @@ fun UserAchievements(movies: List<MyMoviesModel>) {
             achievements.add("🏆 $genre Fan – Watched $count $genre movies")
         }
 
-    // Show toast messages for new achievements
-    LaunchedEffect(achievements) {
-        achievements.forEach {
-            Toast.makeText(context, "🎉 Achievement Unlocked: $it", Toast.LENGTH_SHORT).show()
-        }
-    }
-
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(text = "Achievements", style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(8.dp))
@@ -212,7 +204,3 @@ fun getGenreStats(movies: List<MyMoviesModel>): Map<String, Int> {
         .groupingBy { it }
         .eachCount()
 }
-
-
-
-

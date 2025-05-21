@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 
 object UserPreferencesKeys {
+    val NAME = stringPreferencesKey("name")
+    val SURNAME = stringPreferencesKey("surname")
     val AVATAR_URI = stringPreferencesKey("avatar_uri")
 }
 

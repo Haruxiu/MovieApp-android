@@ -79,16 +79,9 @@ fun UserProfileEditorScreen(
     ) { innerPadding ->
         UserProfileEditorContent(
             userProfile = userProfile,
-            onScreenEvent = { event ->
-                when(event) {
-                    is UserProfileEditorEvent.AvatarUriChanged -> {
-                        launcher.launch("image/*")
-                    }
-                    else -> {
-                        viewModel.onEvent(event)
-                    }
-                }
-            },
+            onAvatarClick = { launcher.launch("image/*") },
+            onNameChanged = { viewModel.onEvent(UserProfileEditorEvent.NameChanged(it)) },
+            onSurnameChanged = { viewModel.onEvent(UserProfileEditorEvent.SurnameChanged(it)) },
             modifier = Modifier.padding(innerPadding)
         )
     }
@@ -97,7 +90,9 @@ fun UserProfileEditorScreen(
 @Composable
 fun UserProfileEditorContent(
     userProfile: UserProfileUiState,
-    onScreenEvent: (UserProfileEditorEvent) -> Unit,
+    onAvatarClick: () -> Unit,
+    onNameChanged: (String) -> Unit,
+    onSurnameChanged: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -108,11 +103,14 @@ fun UserProfileEditorContent(
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 
-        val avatarPainter = if (userProfile.avatarUri.isNullOrEmpty()) {
-            painterResource(id = R.drawable.profile_placeholder) // your placeholder drawable
-        } else {
-            rememberAsyncImagePainter(userProfile.avatarUri)
-        }
+        val avatarPainter =  rememberAsyncImagePainter(model = userProfile.avatarUri)
+
+
+//        if (userProfile.avatarUri.isNullOrEmpty()) {
+//            painterResource(id = R.drawable.profile_placeholder)
+//        } else {
+//            rememberAsyncImagePainter(model = userProfile.avatarUri)
+//        }
 
         Image(
             painter = avatarPainter,
@@ -121,18 +119,12 @@ fun UserProfileEditorContent(
             modifier = Modifier
                 .size(120.dp)
                 .clip(CircleShape)
-                .clickable {
-                    // trigger picking a new avatar
-                    onScreenEvent(UserProfileEditorEvent.AvatarUriChanged(null))
-                }
+                .clickable(onClick = onAvatarClick)
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Button(onClick = {
-            // trigger picking a new avatar
-            onScreenEvent(UserProfileEditorEvent.AvatarUriChanged(null))
-        }) {
+        Button(onClick = onAvatarClick) {
             Text("Change Avatar")
         }
 
@@ -141,7 +133,7 @@ fun UserProfileEditorContent(
         // Name Input
         OutlinedTextField(
             value = userProfile.name,
-            onValueChange = { onScreenEvent(UserProfileEditorEvent.NameChanged(it)) },
+            onValueChange = onNameChanged,
             label = { Text("First Name") },
             modifier = Modifier
                 .fillMaxWidth()
@@ -151,7 +143,7 @@ fun UserProfileEditorContent(
         // Surname Input
         OutlinedTextField(
             value = userProfile.surname,
-            onValueChange = { onScreenEvent(UserProfileEditorEvent.SurnameChanged(it)) },
+            onValueChange = onSurnameChanged,
             label = { Text("Surname") },
             modifier = Modifier
                 .fillMaxWidth()

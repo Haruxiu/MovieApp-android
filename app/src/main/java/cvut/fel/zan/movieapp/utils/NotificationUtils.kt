@@ -2,6 +2,7 @@ package cvut.fel.zan.movieapp.utils
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -78,7 +79,7 @@ fun Context.scheduleNotification(
     if (canScheduleAlarm) {
         alarmManager.setExactAndAllowWhileIdle(
             AlarmManager.ELAPSED_REALTIME_WAKEUP,
-            SystemClock.elapsedRealtime() + 30_000L,
+            SystemClock.elapsedRealtime(),
             pendingIntent
         )
     }
@@ -93,18 +94,30 @@ fun Context.scheduleWorkerNotification(
         "content" to content
     )
 
-
     val request = PeriodicWorkRequestBuilder<NotificationWorker>(
-        15, TimeUnit.MINUTES
+        1, TimeUnit.MINUTES
     )
         .setInputData(data)
         .build()
 
     WorkManager.getInstance(this).enqueueUniquePeriodicWork(
         periodicNotificationWorker,
-        ExistingPeriodicWorkPolicy.KEEP,
+        ExistingPeriodicWorkPolicy.KEEP, // Zabrání duplikacím
         request
     )
 }
+
+fun createNotificationChannel(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            CHANNEL_NAME,
+            NotificationManager.IMPORTANCE_DEFAULT
+        )
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(channel)
+    }
+}
+
 
 const val periodicNotificationWorker = "PeriodicNotificationWorker"

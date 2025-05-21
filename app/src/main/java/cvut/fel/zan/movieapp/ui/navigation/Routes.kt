@@ -7,33 +7,33 @@ sealed class Routes(val route: String) {
 
     @Serializable
     data object WatchedMovies : Routes("WatchedMovies")
-    @Serializable
 
+    @Serializable
     data object Splashscreen : Routes("Splashscreen")
-    @Serializable
 
+    @Serializable
     data object MovieList : Routes("MovieList")
-    @Serializable
 
+    @Serializable
     data object MovieDetails : Routes("MovieDetails")
-    @Serializable
 
+    @Serializable
     data object UserProfile : Routes("UserProfile")
-    @Serializable
 
+    @Serializable
     data class UserProfileEditor(
         val name: String,
         val surname: String,
         val avatarUri: String? = null
     ): Routes("UserProfileEditor")
-    @Serializable
 
+    @Serializable
     data object MovieSeeAll: Routes("SeeAll")
-    @Serializable
 
+    @Serializable
     data object MovieGenreWise: Routes("GenreWise")
-    @Serializable
 
+    @Serializable
     data object MovieSearch: Routes("MovieSearch")
 
 }

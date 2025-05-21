@@ -33,8 +33,9 @@ class WatchedMoviesViewModel(
         }
     }
 
+    @androidx.annotation.RequiresPermission(android.Manifest.permission.SCHEDULE_EXACT_ALARM)
     fun addToMyList(movie: MyMoviesModel) {
-        viewModelScope.launch {
+        viewModelScope.launch  {
             myMovieListRepository.insertMovieInList(movie)
         }.invokeOnCompletion {
             exist(movie.id)

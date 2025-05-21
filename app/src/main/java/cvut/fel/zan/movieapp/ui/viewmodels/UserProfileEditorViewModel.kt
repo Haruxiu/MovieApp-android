@@ -1,9 +1,7 @@
 package cvut.fel.zan.movieapp.ui.viewmodels
 
-import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,7 +15,7 @@ import kotlinx.coroutines.launch
 import androidx.datastore.preferences.core.Preferences
 import cvut.fel.zan.movieapp.data.local.UserPreferencesKeys
 import cvut.fel.zan.movieapp.data.local.UserProfile
-import cvut.fel.zan.movieapp.data.local.dataStore
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 
 data class UserProfileUiState(
@@ -49,7 +47,7 @@ class UserProfileEditorViewModel(
         UserProfileUiState(
             name = route?.name ?: initialProfile.name,
             surname = route?.surname ?: initialProfile.surname,
-            avatarUri = initialProfile.avatarUri
+            avatarUri = route?.avatarUri ?: initialProfile.avatarUri
         )
     )
 
@@ -57,45 +55,38 @@ class UserProfileEditorViewModel(
 
     init {
         viewModelScope.launch {
-            val uri = dataStore.data.first()[UserPreferencesKeys.AVATAR_URI]
-            _userProfile.update { current ->
-                current.copy(avatarUri = uri)
+            dataStore.data.collectLatest { prefs ->
+                _userProfile.update {
+                    it.copy(
+                        name = prefs[UserPreferencesKeys.NAME] ?: it.name,
+                        surname = prefs[UserPreferencesKeys.SURNAME] ?: it.surname,
+                        avatarUri = prefs[UserPreferencesKeys.AVATAR_URI] ?: it.avatarUri
+                    )
+                }
             }
         }
+
     }
 
-    //    private val _userProfile = MutableStateFlow(
-//        UserProfileUiState(
-//            name      = initialProfile.name,
-//            surname   = initialProfile.surname,
-//            avatarUri = initialProfile.avatarUri
-//        )
-//    )
-//
-//    init {
-//        viewModelScope.launch {
-//            val storedUri = dataStore.data.first()[AVATAR_URI_KEY]
-//            _userProfile.update { current: UserProfileUiState ->
-//                current.copy(avatarUri = storedUri)
-//            }
-//        }
-//    }
-
-
-//    val userProfile = _userProfile.asStateFlow()
-
-//    val userProfile: StateFlow<UserProfileUiState> = _userProfile.asStateFlow()
 
     fun onEvent(event: UserProfileEditorEvent) {
         when (event) {
             is UserProfileEditorEvent.NameChanged -> {
                 _userProfile.update { it.copy(name = event.newName) }
+                viewModelScope.launch {
+                    dataStore.edit { prefs ->
+                        prefs[UserPreferencesKeys.NAME] = event.newName
+                    }
+                }
             }
-
             is UserProfileEditorEvent.SurnameChanged -> {
                 _userProfile.update { it.copy(surname = event.newSurname) }
+                viewModelScope.launch {
+                    dataStore.edit { prefs ->
+                        prefs[UserPreferencesKeys.SURNAME] = event.newSurname
+                    }
+                }
             }
-
             is UserProfileEditorEvent.AvatarUriChanged -> {
                 _userProfile.update { it.copy(avatarUri = event.newUri) }
                 viewModelScope.launch {

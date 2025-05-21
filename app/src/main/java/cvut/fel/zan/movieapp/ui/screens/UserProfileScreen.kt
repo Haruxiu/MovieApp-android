@@ -28,13 +28,8 @@ fun UserProfileScreen(
     userProfile: UserProfile,
     startEditing: () -> Unit,
     onClickBack: () ->  Unit,
-//    viewModel: UserProfileEditorViewModel = viewModel ()
 ) {
 
-
-    // launcher to pick image
-
-    // Your watched‐movies ViewModel
     val watchedVm: WatchedMoviesViewModel = getViewModel()
     val myMovies = watchedVm.myMovieData.value.collectAsState(initial = emptyList()).value
     val lastWatchedMovie = myMovies.lastOrNull()

@@ -21,10 +21,12 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.navigation.toRoute
 import cvut.fel.zan.movieapp.R
+import cvut.fel.zan.movieapp.data.local.UserPreferencesKeys
 import cvut.fel.zan.movieapp.data.local.UserProfile
 import cvut.fel.zan.movieapp.data.local.dataStore
 import cvut.fel.zan.movieapp.ui.screens.*
 import cvut.fel.zan.movieapp.ui.viewmodels.UserProfileEditorViewModel
+import kotlinx.coroutines.flow.first
 import org.koin.androidx.compose.getViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -47,9 +49,7 @@ fun MainAppRouter(navController: NavHostController) {
     val genreId = "genId"
     val genreName = "genName"
 
-
     val currentBackStackEntry = navController.currentBackStackEntryAsState()
-
 
     val bottomItems = remember {
         listOf(
@@ -77,8 +77,24 @@ fun MainAppRouter(navController: NavHostController) {
         )
     }
 
+    val context = LocalContext.current
+    val dataStore = context.dataStore
+
     var userProfile by rememberSaveable {
-        mutableStateOf(UserProfile(name = "Phuc Thinh", surname = "Dinh"))
+        mutableStateOf(UserProfile(
+            name = "Phuc Thinh",
+            surname = "Dinh"
+        ))
+    }
+
+    LaunchedEffect(Unit) {
+        dataStore.data.first().let { prefs ->
+            userProfile = UserProfile(
+                name = prefs[UserPreferencesKeys.NAME] ?: userProfile.name,
+                surname = prefs[UserPreferencesKeys.SURNAME] ?: userProfile.surname,
+                avatarUri = prefs[UserPreferencesKeys.AVATAR_URI]
+            )
+        }
     }
 
     NavHost(
@@ -94,7 +110,10 @@ fun MainAppRouter(navController: NavHostController) {
         }
 
         composable<Routes.MovieList>() {
-            MovieHomeScreen(navController, bottomItems, currentBackStackEntry.value?.destination?.route,
+            MovieHomeScreen(
+                navController,
+                bottomItems,
+                currentBackStackEntry.value?.destination?.route,
             )
         }
 
@@ -104,7 +123,11 @@ fun MainAppRouter(navController: NavHostController) {
         ) { backStackEntry ->
             val movieId = backStackEntry.arguments?.getString(MOVIE_ID_ARG) ?: "1"
             Log.e("TAG_PASSED_KEY", "MovieDetails movieId = $movieId")
-            MovieDetailsScreen(navController, movieId, bottomItems, currentBackStackEntry.value?.destination?.route,
+            MovieDetailsScreen(
+                navController,
+                movieId,
+                bottomItems,
+                currentBackStackEntry.value?.destination?.route,
             )
         }
 
@@ -114,7 +137,11 @@ fun MainAppRouter(navController: NavHostController) {
         ) { backStackEntry ->
             val tag = backStackEntry.arguments?.getString(SeeAllTags) ?: "1"
             Log.e("TAG_PASSED_KEY_all", "SeeAll tag = $tag")
-            SeeAllScreen(tag, navController, bottomItems, currentBackStackEntry.value?.destination?.route,
+            SeeAllScreen(
+                tag,
+                navController,
+                bottomItems,
+                currentBackStackEntry.value?.destination?.route,
             )
         }
 
@@ -132,13 +159,17 @@ fun MainAppRouter(navController: NavHostController) {
 
         composable<Routes.MovieSearch>() {
             SearchScreen(
-                navController, bottomItems,currentBackStackEntry.value?.destination?.route
+                navController,
+                bottomItems,
+                currentBackStackEntry.value?.destination?.route
             )
         }
 
         composable<Routes.WatchedMovies>() {
             WatchedMoviesScreen(
-                navController, bottomItems, currentBackStackEntry.value?.destination?.route
+                navController,
+                bottomItems,
+                currentBackStackEntry.value?.destination?.route
             )
         }
 
@@ -219,9 +250,6 @@ fun MainAppRouter(navController: NavHostController) {
         }
     }
 }
-
-
-
 
 fun navigate(navController: NavHostController, route: Routes) {
     navController.navigate(route) {
