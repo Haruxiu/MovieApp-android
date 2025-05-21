@@ -31,16 +31,24 @@
 ## 📁 Project Structure
 
 movieapp/
-├── MainActivity.kt
-├── MovieApp.kt
-├── data/
-│ ├── db/ # Room entities, DAOs, databases
-│ ├── local/ # Local models & preferences
-│ ├── paging/ # PagingSources
-│ ├── remote/ # API services & DTOs
-├── ui/ # Compose UI components & screens
-├── viewmodel/ # ViewModel classes
-
+- MainActivity #Entrypoint
+- MovieApp # Koin setup
+- data/
+   - db/ # Room entities, DAOs, databases 
+   - local/ # Local models & preferences
+   - paging/ # PagingSources
+   - remote/ # API services & DTOs
+   - repository/
+- di/ koin modules
+- models/
+- notification/ #Woker, Receiver
+- ui/
+   - components/
+   - navigation/ #Routing
+   - screens/ 
+   - theme/
+   - viewmodels/
+- utils/ #Constants, helpers 
 
 ---
 
@@ -64,7 +72,7 @@ movieapp/
 
 ---
 
-### Recommendation
+### Note
 - dark mode support (light mode not properly set up)
 
 ---
@@ -81,10 +89,10 @@ Users can:
 ---
 
 ### 📦 Future Enhancements
-Add dark mode support
+- Add light mode support
 
-Improve test coverage with unit and UI tests
+- Improve test coverage with unit and UI tests
 
-Add multi-user support
+- Add multi-user support
 
-Allow sharing movie ratings with friends
+- Allow sharing movie ratings with friends
