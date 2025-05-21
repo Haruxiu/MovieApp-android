@@ -5,5 +5,9 @@ import cvut.fel.zan.movieapp.models.Genre
 
 data class GenreResponse(
     @SerializedName("genres")
-    val genres: List<Genre>
+    val genres: List<Genre>,
+    @SerializedName("id")
+    val id: Int?,
+    @SerializedName("name")
+    val name: String
 )

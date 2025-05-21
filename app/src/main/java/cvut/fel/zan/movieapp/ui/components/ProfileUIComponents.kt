@@ -1,13 +1,16 @@
 package cvut.fel.zan.movieapp.ui.components
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,12 +29,17 @@ import androidx.compose.ui.unit.dp
 import cvut.fel.zan.movieapp.data.local.UserProfile
 import cvut.fel.zan.movieapp.data.db.MyMoviesModel
 import androidx.compose.material3.*
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import coil3.compose.AsyncImage
+import coil3.compose.rememberAsyncImagePainter
 import cvut.fel.zan.movieapp.R
-import cvut.fel.zan.movieapp.ui.viewmodels.UserProfileUiState
 
 
 @Composable
@@ -100,43 +108,47 @@ fun UserProfileAppBar(
     )
 }
 
+@RequiresApi(Build.VERSION_CODES.P)
 @Composable
-fun ProfileHeader(userProfile: UserProfile) {
+fun ProfileHeader(
+    name: String,
+    surname: String,
+    avatarUri: String?,
+    onAvatarTap: () -> Unit
+) {
+    val painter = rememberAsyncImagePainter(
+        model = avatarUri?.takeIf { it.isNotEmpty() } ?: R.drawable.profile_placeholder,
+        error = painterResource(id = R.drawable.profile_placeholder)
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
+        Box(
             modifier = Modifier
                 .size(96.dp)
-                .clip(CircleShape),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            shadowElevation = 4.dp,
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .border(2.dp, Color.Gray, CircleShape)
+                .clickable { onAvatarTap() },
+            contentAlignment = Alignment.Center
         ) {
             Image(
-                painter = painterResource(id = R.drawable.profile_placeholder),
+                painter = painter,
                 contentDescription = "User avatar",
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
             )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "${userProfile.name} ${userProfile.surname}".trim(),
-            style = MaterialTheme.typography.headlineSmall
-        )
-
-        if (userProfile.name.isBlank() && userProfile.surname.isBlank()) {
+        Text(text = "$name $surname".trim(), style = MaterialTheme.typography.headlineSmall)
+        if (name.isBlank() && surname.isBlank()) {
             Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "No user information available",
-                style = MaterialTheme.typography.bodySmall
-            )
+            Text(text = "No user information available", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -154,17 +166,41 @@ fun LastWatchedMovie(movie: MyMoviesModel?) {
 }
 
 @Composable
-fun UserAchievements(totalWatched: Int, totalRated: Int) {
+fun UserAchievements(movies: List<MyMoviesModel>) {
+    val totalWatched = movies.size
+    val context = LocalContext.current
+
+    val genreCounts = getGenreStats(movies)
+    val threshold = 5
+
+    val achievements = mutableListOf<String>()
+
+    if (totalWatched >= 10) {
+        achievements.add("🏆 Movie Buff – Watched 10+ movies")
+    }
+
+    genreCounts
+        .filterValues { it >= threshold }
+        .forEach { (genre, count) ->
+            achievements.add("🏆 $genre Fan – Watched $count $genre movies")
+        }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(text = "Achievements", style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(8.dp))
 
-        if (totalWatched >= 10) Text("🏆 Movie Buff: Watched 10+ movies")
-        if (totalRated >= 5) Text("⭐ Critic: Rated 5+ movies")
-
+        if (achievements.isEmpty()) {
+            Text("Watch more movies to unlock achievements!")
+        } else {
+            achievements.forEach { Text(it) }
+        }
     }
 }
 
 
-
-
+fun getGenreStats(movies: List<MyMoviesModel>): Map<String, Int> {
+    return movies
+        .flatMap { it.genreNames }
+        .groupingBy { it }
+        .eachCount()
+}

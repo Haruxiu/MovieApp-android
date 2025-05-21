@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -67,8 +69,8 @@ fun SimpleLightTopAppBar(
     title: String,
     onClickSearch: () -> Unit,
 ) {
+    val context = LocalContext.current
 
-    val act = LocalActivity.current as Activity
     TopAppBar(
         title = {
             Text(
@@ -80,6 +82,14 @@ fun SimpleLightTopAppBar(
         actions = {
             IconButton(onClick = { onClickSearch() }) {
                 Icon(imageVector = Icons.Filled.Search, contentDescription = "Search")
+            }
+            IconButton(onClick = {
+                context.showNotification(
+                    title = "Test Notification",
+                    content = "This is a test triggered from TopAppBar."
+                )
+            }) {
+                Icon(imageVector = Icons.Filled.Notifications, contentDescription = "Test Notification")
             }
         },
         colors = TopAppBarDefaults.mediumTopAppBarColors(
@@ -98,8 +108,8 @@ fun CenteredTopBar(
     onClickSearch: () -> Unit,
     onClickBack: () -> Unit
 ) {
+    val context = LocalContext.current
 
-    val act = LocalActivity.current as Activity
     CenterAlignedTopAppBar(
         title = {
             Text(
@@ -117,6 +127,14 @@ fun CenteredTopBar(
         actions = {
             IconButton(onClick = { onClickSearch() }) {
                 Icon(imageVector = Icons.Filled.Search, contentDescription = "Search")
+            }
+            IconButton(onClick = {
+                context.showNotification(
+                    title = "Test Notification",
+                    content = "This is a test triggered from TopAppBar."
+                )
+            }) {
+                Icon(imageVector = Icons.Filled.Notifications, contentDescription = "Test Notification")
             }
         },
         colors = TopAppBarDefaults.mediumTopAppBarColors(
