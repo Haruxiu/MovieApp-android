@@ -16,12 +16,6 @@ class MyMovieListRepository(
     @RequiresPermission(Manifest.permission.SCHEDULE_EXACT_ALARM)
     suspend fun insertMovieInList(myListMovie: MyMoviesModel) {
         movieDao.insertMovieInList( myListMovie)
-        if (myListMovie.rating < 3.0) {
-            context.scheduleNotification(
-                title = "Byl film zklamáním?",
-                content = "Zkus jiný žánr, nebo dej filmu druhou šanci."
-            )
-        }
     }
 
     suspend fun removeFromList(id: Int) {

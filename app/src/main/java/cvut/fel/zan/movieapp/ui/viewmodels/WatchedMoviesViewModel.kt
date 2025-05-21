@@ -8,6 +8,8 @@ import cvut.fel.zan.movieapp.data.db.MyMoviesModel
 import cvut.fel.zan.movieapp.data.repository.MyMovieListRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 
 class WatchedMoviesViewModel(
@@ -33,10 +35,15 @@ class WatchedMoviesViewModel(
         }
     }
 
+    // In WatchedMoviesViewModel.kt
     @androidx.annotation.RequiresPermission(android.Manifest.permission.SCHEDULE_EXACT_ALARM)
     fun addToMyList(movie: MyMoviesModel) {
-        viewModelScope.launch  {
-            myMovieListRepository.insertMovieInList(movie)
+        viewModelScope.launch {
+            try {
+                myMovieListRepository.insertMovieInList(movie)
+            } catch (e: SecurityException) {
+                e.printStackTrace()
+            }
         }.invokeOnCompletion {
             exist(movie.id)
         }

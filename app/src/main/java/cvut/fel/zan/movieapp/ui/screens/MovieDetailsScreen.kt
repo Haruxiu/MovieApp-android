@@ -1,5 +1,7 @@
 package cvut.fel.zan.movieapp.ui.screens
 
+import android.app.AlarmManager
+import android.os.Build
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
@@ -73,9 +75,12 @@ import cvut.fel.zan.movieapp.utils.Constants.Companion.BASE_POSTER_IMAGE_URL
 import cvut.fel.zan.movieapp.utils.MainBottomNavigation
 import cvut.fel.zan.movieapp.utils.ShowError
 import cvut.fel.zan.movieapp.utils.netflixFamily
+import cvut.fel.zan.movieapp.utils.scheduleLowRatingNotification
+import cvut.fel.zan.movieapp.utils.scheduleNotification
 import org.koin.androidx.compose.getViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
+import kotlin.jvm.java
 
 @Composable
 fun MovieDetailsScreen(
@@ -419,11 +424,23 @@ fun DisplayMovieData(
                     "Added to your Watched List with $rating⭐",
                     Toast.LENGTH_SHORT
                 ).show()
+
+                if (rating <= 3.0) {
+                    val alarmManager = context.getSystemService(AlarmManager::class.java)
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
+                        context.scheduleLowRatingNotification(
+                            movieTitle = myListMovie.title,
+                            rating = rating
+                        )
+                    }
+                }
+
                 showRatingDialog = false
             },
             onDismiss = { showRatingDialog = false }
         )
     }
+
 
 
 }
