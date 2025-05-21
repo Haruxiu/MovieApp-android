@@ -64,22 +64,23 @@ movieapp/
 
 ---
 
-## Recommendation - dark mode support (light mode not properly set up)
+### Recommendation
+- dark mode support (light mode not properly set up)
 
 ---
 
-##👤 User Profile
+### 👤 User Profile
 Users can:
 
-Set their name and surname
+- Set their name and surname
 
-Choose an avatar image - DataStore (saving not working properly yet via version 1.0.0)
+- Choose an avatar image - DataStore (saving not working properly yet via version 1.0.0)
 
-Rate movies they've watched
+- Rate movies they've watched
 
 ---
 
-##📦 Future Enhancements
+### 📦 Future Enhancements
 Add dark mode support
 
 Improve test coverage with unit and UI tests
