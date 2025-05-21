@@ -77,7 +77,7 @@ private val DarkColors = darkColorScheme(
 
 @Composable
 fun MovieAppTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (!darkTheme) {
@@ -85,7 +85,6 @@ fun MovieAppTheme(
     } else {
         DarkColors
     }
-
 
     MaterialTheme(
         colorScheme = colorScheme,
