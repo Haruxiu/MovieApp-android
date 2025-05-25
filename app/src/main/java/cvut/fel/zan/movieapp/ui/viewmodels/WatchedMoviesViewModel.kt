@@ -9,8 +9,18 @@ import cvut.fel.zan.movieapp.data.repository.MyMovieListRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
+
+enum class SortOrder {
+    RATING_HIGH_TO_LOW,
+    RATING_LOW_TO_HIGH,
+    DATE_NEWEST_TO_OLDEST,
+    DATE_OLDEST_TO_NEWEST,
+    TITLE_A_TO_Z,
+    TITLE_Z_TO_A
+}
 
 class WatchedMoviesViewModel(
     private val myMovieListRepository: MyMovieListRepository
@@ -21,12 +31,34 @@ class WatchedMoviesViewModel(
     private val _myMovieData = mutableStateOf<Flow<List<MyMoviesModel>>>(emptyFlow())
     val myMovieData: State<Flow<List<MyMoviesModel>>> = _myMovieData
 
+    private val _sortOrder = mutableStateOf<SortOrder?>(null)
+    val sortOrder: State<SortOrder?> = _sortOrder
+
     init {
         allMovieData()
     }
 
     private fun allMovieData() {
         _myMovieData.value = myMovieListRepository.getAllData()
+    }
+
+    fun setSortOrder(order: SortOrder) {
+        _sortOrder.value = order
+        applySorting()
+    }
+
+    private fun applySorting() {
+        _myMovieData.value = myMovieListRepository.getAllData().map { movies ->
+            when (_sortOrder.value) {
+                SortOrder.RATING_HIGH_TO_LOW -> movies.sortedByDescending { it.myRating }
+                SortOrder.RATING_LOW_TO_HIGH -> movies.sortedBy { it.myRating }
+                SortOrder.DATE_NEWEST_TO_OLDEST -> movies.sortedByDescending { it.releaseDate }
+                SortOrder.DATE_OLDEST_TO_NEWEST -> movies.sortedBy { it.releaseDate }
+                SortOrder.TITLE_A_TO_Z -> movies.sortedBy { it.title }
+                SortOrder.TITLE_Z_TO_A -> movies.sortedByDescending { it.title }
+                null -> movies
+            }
+        }
     }
 
     fun exist(id: Int) {

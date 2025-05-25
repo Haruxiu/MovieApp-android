@@ -2,20 +2,12 @@ package cvut.fel.zan.movieapp.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.*
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
@@ -23,10 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-
 import androidx.navigation.NavHostController
 import cvut.fel.zan.movieapp.R
 import cvut.fel.zan.movieapp.ui.components.DismissBackground
+import cvut.fel.zan.movieapp.ui.components.FilterMenu
 import cvut.fel.zan.movieapp.ui.components.SearchMovieCard
 import cvut.fel.zan.movieapp.ui.navigation.BottomNavigationItem
 import cvut.fel.zan.movieapp.ui.navigation.Routes
@@ -42,18 +34,30 @@ fun WatchedMoviesScreen(
     navController: NavHostController,
     mainBottomNavigationItems: List<BottomNavigationItem>,
     currentRoute: String?,
-    ) {
-    val watchedMoviesViewModel : WatchedMoviesViewModel = getViewModel()
+) {
+    val watchedMoviesViewModel: WatchedMoviesViewModel = getViewModel()
     val roomData = watchedMoviesViewModel.myMovieData.value.collectAsState(initial = emptyList()).value
     val existValue = watchedMoviesViewModel.exist.value
+    val currentSortOrder = watchedMoviesViewModel.sortOrder.value
 
     Scaffold(
         bottomBar = { MainBottomNavigation(mainBottomNavigationItems, currentRoute) },
         topBar = {
-        CenteredTopBar("MyList (${roomData.size})",
-            { navController.navigate(Routes.MovieSearch) },
-            { navController.popBackStack() })
-    }) { padding: PaddingValues ->
+            Column {
+                CenteredTopBar(
+                    "MyList (${roomData.size})",
+                    { navController.navigate(Routes.MovieSearch) },
+                    { navController.popBackStack() }
+                )
+                FilterMenu(
+                    currentSortOrder = currentSortOrder,
+                    onSortOrderSelected = { order ->
+                        watchedMoviesViewModel.setSortOrder(order)
+                    }
+                )
+            }
+        }
+    ) { padding: PaddingValues ->
         if (roomData.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Image(
@@ -79,24 +83,19 @@ fun WatchedMoviesScreen(
                     val dismissState = rememberSwipeToDismissBoxState(
                         confirmValueChange = {
                             when (it) {
-
                                 SwipeToDismissBoxValue.EndToStart -> {
                                     watchedMoviesViewModel.removeFromMyList(movie.id)
                                     Toast.makeText(context, "Item deleted", Toast.LENGTH_SHORT)
                                         .show()
                                 }
-
                                 SwipeToDismissBoxValue.Settled -> {
                                     return@rememberSwipeToDismissBoxState false
                                 }
-
                                 SwipeToDismissBoxValue.StartToEnd -> {
-
                                 }
                             }
                             return@rememberSwipeToDismissBoxState true
                         },
-                        // positional threshold of 25%
                         positionalThreshold = { it * .25f }
                     )
                     SwipeToDismissBox(
@@ -113,11 +112,10 @@ fun WatchedMoviesScreen(
                             ) {
                                 navController.navigate(Routes.MovieDetails.route + "/${movie.id}")
                             }
-                        })
-
+                        }
+                    )
                 }
             }
         }
     }
-
 }
